@@ -200,6 +200,37 @@
   function custName(c){ return String(c.alias||'').trim()||String(c.name||'').trim()||'客戶'; }
   // 通知「客戶管理」（同一頁的引路人後台）同步更新
   function custSync(c,what){ try{ window.dispatchEvent(new CustomEvent('rw-cust-updated',{detail:{id:c.id,alias:what==='alias'?(c.alias||''):undefined,note:what==='note'?(c.note||''):undefined}})); }catch(e){} }
+  // ✎ 改稱呼（框裡的名字旁邊）：Enter 或點別的地方就存、Esc 取消；空白或跟原本名字一樣＝用回原本的名字
+  // o：{orig:原本名字, cur():現在的稱呼, html():名字那行, rest:平常顯示的小字, save(v):存（回 Promise）, after():存好以後}
+  function nameEdit(b,o){
+    var nmEl=b.querySelector('[data-ch-nm]'), ed=b.querySelector('[data-ch-ed]'), msg=b.querySelector('[data-ch-nmsg]');
+    var back=function(){ msg.innerHTML=o.rest; msg.style.color=''; };
+    ed.onclick=function(){
+      if(b.querySelector('.ch-nmin')) return;
+      var inp=document.createElement('input'); inp.className='ch-nmin'; inp.maxLength=30; inp.value=String(o.cur()||'').trim()||o.orig; inp.placeholder=o.orig; inp.setAttribute('aria-label','稱呼');
+      nmEl.style.display='none'; ed.style.display='none'; nmEl.parentNode.insertBefore(inp,nmEl); inp.focus(); inp.select();
+      msg.textContent='改成你習慣的稱呼，只有你看得到'; var done=false;
+      var fin=function(){ inp.remove(); nmEl.style.display=''; ed.style.display=''; };
+      var save=function(){ if(done) return; done=true; var v=inp.value.trim(); if(v===o.orig) v='';
+        if(v===String(o.cur()||'').trim()){ fin(); back(); return; }
+        fin(); msg.textContent='儲存中…'; msg.style.color='#76624C';
+        Promise.resolve().then(function(){ return o.save(v); }).then(function(){
+          nmEl.innerHTML=o.html(); var av=b.querySelector('[data-ch-av]'); if(av) av.innerHTML=avatar({name:v||o.orig});
+          S.name=v||o.orig; var t=box.querySelector('.ch-h .ch-t'); if(t && t.firstChild) t.firstChild.nodeValue=S.name;   // 對話上面的名字也換
+          if(o.after) o.after(); msg.textContent='✓ 稱呼已儲存（客戶管理也會一起改）'; msg.style.color='#4F8E6E';
+          setTimeout(function(){ if(/稱呼已儲存/.test(msg.textContent)) back(); },2500);
+        }).catch(function(e){ msg.textContent='儲存失敗：'+e.message; msg.style.color='#B4566E'; }); };
+      inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); inp.blur(); } else if(e.key==='Escape'){ e.stopPropagation(); done=true; fin(); back(); } });
+      inp.addEventListener('blur',save);
+    };
+  }
+  // 備註（框裡的 textarea）：打完（離開）就存
+  function memoBind(b,save){
+    var ta=b.querySelector('.ch-memo'), svd=b.querySelector('.ch-saved'), last=ta.value;
+    ta.addEventListener('blur',function(){ if(ta.value===last) return; var v=ta.value; svd.textContent='儲存中…'; svd.style.color='#76624C';
+      Promise.resolve().then(function(){ return save(v); }).then(function(){ last=v; svd.textContent='✓ 已儲存（客戶管理也會一起改）'; svd.style.color='#4F8E6E'; })
+        .catch(function(e){ svd.textContent='儲存失敗：'+e.message; svd.style.color='#B4566E'; }); });
+  }
   // 引路人：客戶資料＋稱呼（✎）＋我的備註（只有引路人看得到）
   function custInfo(){
     var b=sheet('客戶資料'), name=S.name;
@@ -222,30 +253,9 @@
         kv('消費',(c.bookings||0)+' 次・'+money(c.spend))+(nx?kv('下次預約',od(nx)):'')+(ls?kv('上次',od(ls)):'')+
         '<div class="ch-lab">我的備註（只有你看得到）</div><textarea class="ch-memo" maxlength="1000" placeholder="例：喜歡溫和陪伴，下次想聊感情…">'+esc(c.note||'')+'</textarea>'+
         '<div class="ch-saved" aria-live="polite">打完會自動儲存，跟「客戶管理」的備註是同一份</div>';
-      // 稱呼：點 ✎ 改（Enter 或點別的地方就存，Esc 取消）；空白＝用回原本的名字
-      var nmEl=b.querySelector('[data-ch-nm]'), ed=b.querySelector('[data-ch-ed]'), msg=b.querySelector('[data-ch-nmsg]');
-      ed.onclick=function(){
-        if(b.querySelector('.ch-nmin')) return;
-        var inp=document.createElement('input'); inp.className='ch-nmin'; inp.maxLength=30; inp.value=String(c.alias||'').trim()||nm2; inp.placeholder=nm2; inp.setAttribute('aria-label','客人的稱呼');
-        nmEl.style.display='none'; ed.style.display='none'; nmEl.parentNode.insertBefore(inp,nmEl); inp.focus(); inp.select();
-        msg.textContent='改成你習慣的稱呼，只有你看得到'; var done=false;
-        var fin=function(){ inp.remove(); nmEl.style.display=''; ed.style.display=''; };
-        var save=function(){ if(done) return; done=true; var v=inp.value.trim(); if(v===nm2) v='';
-          if(v===String(c.alias||'').trim()){ fin(); msg.textContent='客人'; return; }
-          fin(); msg.textContent='儲存中…'; msg.style.color='#76624C';
-          rpc('set_my_customer_alias',{p_customer_id:c.id,p_alias:v}).then(function(){
-            c.alias=v; nmEl.innerHTML=nameHtml(); b.querySelector('[data-ch-av]').innerHTML=avatar({name:custName(c)});
-            S.name=custName(c); var t=box.querySelector('.ch-h .ch-t'); if(t && t.firstChild) t.firstChild.nodeValue=S.name;   // 對話上面的名字也換
-            custSync(c,'alias'); msg.textContent='✓ 稱呼已儲存（客戶管理也會一起改）'; msg.style.color='#4F8E6E';
-            setTimeout(function(){ if(/稱呼已儲存/.test(msg.textContent)){ msg.textContent='客人'; msg.style.color=''; } },2500);
-          }).catch(function(e){ msg.textContent='儲存失敗：'+e.message; msg.style.color='#B4566E'; }); };
-        inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); inp.blur(); } else if(e.key==='Escape'){ e.stopPropagation(); done=true; fin(); msg.textContent='客人'; } });
-        inp.addEventListener('blur',save);
-      };
-      var ta=b.querySelector('.ch-memo'), svd=b.querySelector('.ch-saved'), last=ta.value;
-      ta.addEventListener('blur',function(){ if(ta.value===last) return; var v=ta.value; svd.textContent='儲存中…'; svd.style.color='#76624C';
-        rpc('set_my_customer_note',{p_customer_id:c.id,p_note:v}).then(function(){ last=v; c.note=v; custSync(c,'note'); svd.textContent='✓ 已儲存（客戶管理也會一起改）'; svd.style.color='#4F8E6E'; })
-          .catch(function(e){ svd.textContent='儲存失敗：'+e.message; svd.style.color='#B4566E'; }); });
+      nameEdit(b,{orig:nm2, cur:function(){ return c.alias; }, html:nameHtml, rest:'客人',
+        save:function(v){ return rpc('set_my_customer_alias',{p_customer_id:c.id,p_alias:v}).then(function(){ c.alias=v; }); }, after:function(){ custSync(c,'alias'); }});
+      memoBind(b,function(v){ return rpc('set_my_customer_note',{p_customer_id:c.id,p_note:v}).then(function(){ c.note=v; custSync(c,'note'); }); });
     }).catch(function(e){ if(b.isConnected) b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; });
   }
   // 會員：官方的說明（也可以加官方 LINE）
@@ -255,17 +265,25 @@
       '<div class="ch-intro">'+(S.role==='guide'?'排班、方案、客人、帳務、後台操作…有任何問題，都可以直接在這裡問我們，看到會盡快回覆你。':'預約、付款、改期、帳號、想找適合的引路人…有任何問題，都可以直接在這裡問我們，看到會盡快回覆你。')+'</div>'+
       '<a class="ch-btn2" href="'+LINE+'" target="_blank" rel="noopener">也可以加官方 LINE ›</a>';
   }
-  // 後台：會員資料（admin.html 給的 rwAdminCust），可以直接打開客戶管理那一位
+  // 後台：會員資料（admin.html 給的 rwAdminCust）＋稱呼（✎）＋後台備註，跟「客戶管理」同一份；可以直接打開客戶管理那一位
   function adminInfo(){
     var b=sheet('會員資料'), c=window.rwAdminCust?window.rwAdminCust(S.id,S.cid):null;
     if(!c){ b.innerHTML='<div class="ch-empty">這位會員還沒有客戶資料<br>（還沒做過測驗或預約）。</div>'; return; }
-    var al=String(c.admin_alias||'').trim(), nm=String(c.name||'').trim();
+    var nm2=String(c.name||'').trim()||String(c.contact||'').trim()||'會員';
+    var nameHtml=function(){ var al=String(c.admin_alias||'').trim(); return esc(al||nm2)+(al&&al!==nm2?'<span class="o">（'+esc(nm2)+'）</span>':''); };
     var kv=function(k,v){ return v?'<div class="ch-kv"><span>'+k+'</span><span>'+v+'</span></div>':''; };
-    var jd=c.created_at?new Date(c.created_at):null;
-    b.innerHTML='<div class="ch-pf">'+avatar({name:al||nm||'會員'})+'<div style="min-width:0"><div class="ch-pf-n">'+esc(al||nm||'會員')+(al&&nm&&al!==nm?'<span class="o">（'+esc(nm)+'）</span>':'')+'</div><div class="ch-pf-s">'+esc(c.source||'會員')+(jd&&!isNaN(jd)?'・'+(jd.getMonth()+1)+'/'+jd.getDate()+' 加入':'')+'</div></div></div>'+
+    var jd=c.created_at?new Date(c.created_at):null, rest=esc(c.source||'會員')+(jd&&!isNaN(jd)?'・'+(jd.getMonth()+1)+'/'+jd.getDate()+' 加入':'');
+    b.innerHTML='<div class="ch-pf"><span data-ch-av>'+avatar({name:String(c.admin_alias||'').trim()||nm2})+'</span><div style="flex:1;min-width:0">'+
+        '<div class="ch-pf-nr"><div class="ch-pf-n" data-ch-nm>'+nameHtml()+'</div><button type="button" class="ch-ed" data-ch-ed title="修改稱呼（只有後台看得到）" aria-label="修改稱呼">✎</button></div>'+
+        '<div class="ch-pf-s" data-ch-nmsg>'+rest+'</div></div></div>'+
       kv(/@/.test(c.contact||'')?'信箱':'聯絡',esc(c.contact||''))+kv('手機',esc(c.phone||''))+kv('地區',esc(c.area||''))+kv('消費',(c.bookings||0)+' 筆預約・'+money(c.spent))+
-      (String(c.notes||'').trim()?'<div class="ch-lab">後台備註</div><div class="ch-intro">'+esc(c.notes)+'</div>':'')+
+      '<div class="ch-lab">後台備註（只有後台看得到）</div><textarea class="ch-memo" maxlength="2000" placeholder="例：想找聊感情的引路人，喜歡溫和一點的…">'+esc(c.notes||'')+'</textarea>'+
+      '<div class="ch-saved" aria-live="polite">打完會自動儲存，跟「客戶管理」的備註是同一份</div>'+
       '<button type="button" class="ch-btn2" data-ch-cust="'+esc(c.id)+'">打開客戶資料 ›</button>';
+    var save=function(patch){ if(!window.rwAdminSaveCust) return Promise.reject(new Error('請重新整理後台')); return window.rwAdminSaveCust(c.id,patch); };
+    nameEdit(b,{orig:nm2, cur:function(){ return c.admin_alias; }, html:nameHtml, rest:rest,
+      save:function(v){ return save({admin_alias:v||null}).then(function(){ c.admin_alias=v||null; }); }});
+    memoBind(b,function(v){ return save({notes:v}).then(function(){ c.notes=v; }); });
   }
   // 後台：引路人資料（admin.html 給的 rwAdminGuide），可以直接打開引路人管理那一位
   function adminGuideInfo(){
