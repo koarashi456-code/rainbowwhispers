@@ -30,6 +30,7 @@
   .amenu a:hover,.amenu button:hover{background:var(--tint)}
   .amenu .out{color:#B4566E}
   .admin-bar .bell{border:0!important;background:none!important;width:44px;height:44px}
+  .admin-bar #achat svg{width:21px;height:21px}
   /* 返回：純文字，不要框 */
   .m-back{border:0!important;background:none!important;padding:0 8px 0 0!important;min-height:44px;font-size:15px!important;font-weight:500;color:var(--brush)!important}
   /* 搜尋框、篩選：不要外框，淡底色（跟網站一樣） */
@@ -357,7 +358,9 @@
   #list .cust.m-open .cgo{display:none}
   @media(min-width:760px){ #list .cd-fields{display:grid;grid-template-columns:1fr 1fr;column-gap:20px} #list .cd-fr.top{grid-column:1/-1} }
   #list .cbody{padding:0 14px 12px}
-  .cd-meta{font-size:12px;color:var(--soft);line-height:1.6;margin-bottom:6px}
+  .cd-meta{font-size:12px;color:var(--soft);line-height:1.6;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .a-chat{font:inherit;font-size:13px;font-weight:600;color:var(--brush);background:#fff;border:1.5px solid var(--line);border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer;white-space:nowrap}
+  .a-chat:active{opacity:.7}
   /* 引路人明細：點紫色圈圈換大頭照 */
   .gav-edit{position:relative;flex:none;cursor:pointer;display:block}
   #glist>.cust.collapsed .gav-edit{display:none}
@@ -685,6 +688,10 @@
       <a class="a-back" href="account.html" aria-label="返回會員中心">‹ 返回</a>
       <div class="admin-title"><i class="a-ring" aria-hidden="true"></i>彩之語後台</div>
       <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="bell" id="achat" title="私訊" aria-label="私訊（會員傳給官方的訊息）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.2A7.5 7.5 0 1 1 20 12.5Z"/><path d="M8.8 12.5h.01M12 12.5h.01M15.2 12.5h.01"/></svg>
+          <span class="bell-badge" id="achat-badge"></span>
+        </button>
         <div class="bell-wrap">
           <button class="bell" id="bell" title="通知" aria-label="通知">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
@@ -971,7 +978,27 @@ async function loadAll(){
   render(); renderGuides(); renderTx(); renderReport(); renderTrash(); renderShopOrders();
   if(activeTab==='cal') renderCal(true);
   buildNotifs(ALL,GUIDES,TX,PKGS); startNotifPoll();
+  rwAdminChatBadge(); if(!window._achatPoll) window._achatPoll=setInterval(rwAdminChatBadge,30000);
 }
+
+/* ===== 官方私訊（SQL：official_messages、admin_official_*；畫面在 chat.js，用 role:'admin' 打開）=====
+   右上角 💬：會員傳給官方的訊息，紅點＝還沒看的；客戶管理打開會員按「💬 私訊」可以主動傳 */
+function openAChat(opt){ if(window.rwChat) window.rwChat(Object.assign({role:'admin'},opt||{})); }
+async function rwAdminChatBadge(){ var n=0; try{ var r=await db.rpc('admin_official_unread'); n=r.error?0:(Number(r.data)||0); }catch(e){}
+  var b=$('#achat-badge'); if(b){ b.textContent=n>99?'99+':n; b.classList.toggle('show',n>0); } }
+window.rwAdminChatBadge=rwAdminChatBadge;
+// 給 chat.js：用會員帳號（或客戶 id）找客戶資料
+window.rwAdminCust=function(uid,cid){
+  var c=(cid&&custById(cid))||(uid&&ALL.find(function(x){ return x.member_uid===uid; })); if(!c) return null;
+  var nBk=TX.filter(function(t){ return t.customer_id===c.id && !isShopTx(t) && t.status!=='已取消' && t.status!=='已退費'; }).length;
+  return {id:c.id,name:c.name,admin_alias:c.admin_alias,contact:c.contact,phone:c.phone,area:c.area,notes:c.notes,source:c.source,created_at:c.created_at,spent:custAgg(c.id).spent,bookings:nBk};
+};
+// 從私訊打開客戶管理的那一位
+window.rwAdminOpenCust=function(cid){
+  goTab('customers'); ['search','f-source','f-status','f-type'].forEach(function(k){ var e=document.getElementById(k); if(e) e.value=''; }); render();
+  setTimeout(function(){ var card=document.querySelector('#list .cust[data-id="'+cid+'"]'); if(!card) return; if(isM()) mOpenCard(card); else { card.classList.remove('collapsed'); card.scrollIntoView({block:'center'}); } },80);
+};
+$('#achat').onclick=function(e){ e.stopPropagation(); closeBell(); openAChat(); };
 
 /* ===== 金額彙總 ===== */
 // 舊資料：以前用儲值付款時，優惠折抵會記成 topups（方式「優惠折抵」）；現在網站已經沒有儲值
@@ -1062,7 +1089,7 @@ function card(c){
       '<span class="cright"><div class="a">'+amt[0]+'</div><div class="k">'+amt[1]+'</div></span><span class="cgo">›</span>'+
     '</div>'+
     '<div class="cbody">'+
-    '<div class="cd-meta">'+(jd?jd+' 加入・':'')+'代碼 '+esc(c.ref_code||'—')+'</div>'+
+    '<div class="cd-meta"><span>'+(jd?jd+' 加入・':'')+'代碼 '+esc(c.ref_code||'—')+'</span>'+(c.member_uid?'<button type="button" class="a-chat" data-achat>💬 私訊</button>':'')+'</div>'+
     '<div class="cd-stats"><div><small>累積消費</small><b>'+money(a.spent)+'</b></div><div><small>預約</small><b>'+nBk+' 筆</b></div><div><small>課程剩</small><b>'+pkRem+' 堂</b></div></div>'+
     custTestsHtml(c)+custRecHtml(c.id)+
     '<div class="cd-pkgs" data-cpk>'+custPkgsHtml(c.id)+'</div>'+
@@ -1141,6 +1168,8 @@ function bindCards(){
         else{ s.textContent='已儲存'; s.style.color='#4F8E6E'; var c=custById(id); if(c)c[f]=val; if(f==='name'&&c){ var dn=el.querySelector('.a-dname'); if(dn) dn.innerHTML=adName(c); } setTimeout(function(){s.textContent='';},1400); }
       });
     });
+    var acb=el.querySelector('[data-achat]');   // 官方私訊這位會員
+    if(acb) acb.onclick=function(e){ e.stopPropagation(); var c=custById(id); if(!c||!c.member_uid) return; openAChat({id:c.member_uid, name:String(c.admin_alias||'').trim()||String(c.name||'').trim()||c.contact||'會員', cid:c.id}); };
     var eb=el.querySelector('[data-aedit]');
     if(eb) eb.onclick=function(e){
       e.stopPropagation(); if(el.querySelector('.a-alias')) return;
@@ -2637,6 +2666,6 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261207b"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
+<script src="nav.js?v=20261207c"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
 </body>
 </html>

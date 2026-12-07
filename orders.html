@@ -102,7 +102,8 @@
   .od-acts button{flex:1;font:inherit;font-size:13.5px;border-radius:999px;padding:10px 6px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--brush)}
   .od-acts .cx{color:#C0506A;border-color:#F0D3D9}
   .od-acts button:disabled{opacity:.5;cursor:not-allowed}
-  .od-line{display:block;text-align:center;margin-top:14px;font-size:13px;color:var(--brush)}
+  .od-line{display:block;text-align:center;margin-top:14px;font-size:13px;color:var(--soft)}
+  .od-line a{display:inline-block;padding:10px 6px;color:var(--brush);font-weight:600;text-decoration:underline;text-underline-offset:3px}
   /* 明細：上下間距調窄 */
   #od-box{padding:14px 16px 18px}
   #od-box .kv{padding:5px 0;font-size:13.5px;line-height:1.45}
@@ -145,7 +146,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261207b"></script>
+<script src="nav.js?v=20261207c"></script>
 
 <div id="ord-loading" class="oloading">載入你的訂單中…</div>
 
@@ -271,7 +272,7 @@ function openDetail(i){
     h+='<div class="od-acts">'+(canEdit(o)?'<button type="button" id="od-rs">修改訂單（改期）</button>':'')
       +(canCancel(o)?(started(o)?'<button type="button" class="cx" disabled>服務已開始，無法取消</button>':'<button type="button" class="cx" id="od-cx">取消預約</button>'):'')+'</div>';
   }
-  h+='<a class="od-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">有問題？聯絡官方 LINE</a>';
+  h+='<div class="od-line">有問題？<a href="#chat=official">私訊客服</a>・<a href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">官方 LINE</a></div>';   // 私訊客服＝💬 裡的「彩之語 官方」
   $('#od-box').innerHTML=h; $('#od-box').scrollTop=0;
   if(window.RWAddCal) RWAddCal.bind($('#od-box'));
   $('#od-mask').classList.add('on');
