@@ -145,8 +145,7 @@
       var P=rpc(api().threads);
       if(S.role==='guide') P=P.then(function(L){ return !Array.isArray(L)||!L.length?L:gcust().then(function(cs){   // 引路人：用自己取的稱呼
           L.forEach(function(x){ var c=findCust(cs,x.customer_id,x.name); if(c){ x.customer_id=c.id; x.name=custName(c); } }); return L; },function(){ return L; }); });
-      if(S.role==='admin') P=P.then(function(L){ (Array.isArray(L)?L:[]).forEach(function(x){ var c=window.rwAdminCust?window.rwAdminCust(x.member_uid,x.customer_id):null;   // 後台：用後台取的稱呼
-          if(c){ x.customer_id=c.id; x.name=String(c.admin_alias||'').trim()||String(c.name||'').trim()||x.name; } if(!x.name) x.name=x.email||'會員'; }); return L; });
+      if(S.role==='admin') P=P.then(aNames);   // 後台：用後台取的稱呼
       var O=S.role==='member'?rpc('my_official_chat').catch(function(){ return null; }):S.role==='guide'?rpc('guide_official_chat').catch(function(){ return null; }):null;
       Promise.all([P,O]).then(function(r){ if(S.view!=='list') return; var L=Array.isArray(r[0])?r[0]:[], b=box.querySelector('.ch-body');
         if(S.role==='member'||S.role==='guide'){ var o=r[1]||{};   // 官方固定在最上面
@@ -177,6 +176,34 @@
   function closeSheet(){ var m=box&&box.querySelector('[data-ch-sm]'); if(!m) return false; var n=m.querySelector('.ch-memo'); if(n) n.blur(); m.remove(); return true; }   // 關掉前先存備註
   function wallTxt(s){ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(s||'')); if(!m) return ''; var d=new Date(+m[1],m[2]-1,+m[3]); return (+m[2])+'/'+(+m[3])+'（'+WD.charAt(d.getDay())+'）'+m[4]+':'+m[5]; }
   function money(n){ return '$'+(Number(n)||0).toLocaleString(); }
+  // ===== 後台資料：在後台（admin.html）用頁面已經載好的；在網站其他頁（管理員帳號）直接讀資料庫 =====
+  function enc(v){ return encodeURIComponent(v); }
+  function restPatch(path,body){ return new Promise(function(res,rej){
+    var go=function(){ fetch(window.SUPA.url+'/rest/v1/'+path,{method:'PATCH',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+(tok()||window.SUPA.key),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)})
+      .then(function(r){ if(r.ok) return res(); return r.text().then(function(t){ rej(new Error(/admin_alias/.test(t)?'請先執行 SQL':'存檔失敗')); }); }).catch(function(){ rej(new Error('連線失敗，請稍後再試')); }); };
+    if(window.SUPA) go(); else if(window.rwWithSupa) rwWithSupa(go); else rej(new Error('連線失敗')); }); }
+  function txStats(T){ var spent=0, n=0, amt=0; (T||[]).forEach(function(t){ if(t.deleted||t.status==='已取消'||t.status==='已退費') return; var a=Number(t.amount)||0; spent+=a; if(!/^商品：/.test(String(t.service||''))){ n++; amt+=a; } }); return {spent:spent,n:n,amt:amt}; }
+  function aCust(uid,cid){
+    if(window.rwAdminCust) return Promise.resolve(window.rwAdminCust(uid,cid));
+    return restGet(cid?'customers?id=eq.'+enc(cid)+'&select=*':'customers?member_uid=eq.'+enc(uid)+'&select=*&order=created_at.desc').then(function(L){
+      var c=(L||[]).filter(function(x){ return !x.deleted; })[0]; if(!c) return null;
+      return restGet('transactions?customer_id=eq.'+enc(c.id)+'&select=amount,status,service,deleted').catch(function(){ return []; })
+        .then(function(T){ var st=txStats(T), o={}; for(var k in c) o[k]=c[k]; o.spent=st.spent; o.bookings=st.n; return o; }); }); }
+  function aSaveCust(cid,patch){ return window.rwAdminSaveCust?window.rwAdminSaveCust(cid,patch):restPatch('customers?id=eq.'+enc(cid),patch); }
+  function aGuide(id){
+    if(window.rwAdminGuide) return Promise.resolve(window.rwAdminGuide(id));
+    return restGet('guides?id=eq.'+enc(id)+'&select=*').then(function(L){ var g=(L||[])[0]; if(!g) return null;
+      return restGet('transactions?guide_id=eq.'+enc(id)+'&select=amount,status,service,deleted').catch(function(){ return []; })
+        .then(function(T){ var st=txStats(T); return {name:g.name,email:g.email,phone:g.phone,region:g.region,service_mode:g.service_mode,portal:!!g.portal_enabled,state:g.pending?'待申請':g.active?'上架中':'已停用',n:st.n,amt:st.amt}; }); }); }
+  // 後台的會員清單：用後台取的稱呼
+  function aNames(L){
+    L=Array.isArray(L)?L:[];
+    var put=function(x,c){ if(c){ x.customer_id=c.id; x.name=String(c.admin_alias||'').trim()||String(c.name||'').trim()||x.name; } if(!x.name) x.name=x.email||'會員'; };
+    if(window.rwAdminCust){ L.forEach(function(x){ put(x,window.rwAdminCust(x.member_uid,x.customer_id)); }); return Promise.resolve(L); }
+    var ids=L.map(function(x){ return x.customer_id; }).filter(Boolean);
+    if(!ids.length){ L.forEach(function(x){ put(x,null); }); return Promise.resolve(L); }
+    return restGet('customers?id=in.('+ids.map(enc).join(',')+')&select=id,name,admin_alias').then(function(cs){
+      L.forEach(function(x){ put(x,(cs||[]).filter(function(c){ return c.id===x.customer_id; })[0]); }); return L; },function(){ L.forEach(function(x){ put(x,null); }); return L; }); }
   // 會員：引路人介紹（大頭照、地區、服務、自我介紹、方案）
   var GINFO={};
   function guideInfo(id,name){
@@ -267,7 +294,10 @@
   }
   // 後台：會員資料（admin.html 給的 rwAdminCust）＋稱呼（✎）＋後台備註，跟「客戶管理」同一份；可以直接打開客戶管理那一位
   function adminInfo(){
-    var b=sheet('會員資料'), c=window.rwAdminCust?window.rwAdminCust(S.id,S.cid):null;
+    var b=sheet('會員資料');
+    aCust(S.id,S.cid).then(function(c){ if(b.isConnected) adminInfoDraw(b,c); },function(e){ if(b.isConnected) b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; });
+  }
+  function adminInfoDraw(b,c){
     if(!c){ b.innerHTML='<div class="ch-empty">這位會員還沒有客戶資料<br>（還沒做過測驗或預約）。</div>'; return; }
     var nm2=String(c.name||'').trim()||String(c.contact||'').trim()||'會員';
     var nameHtml=function(){ var al=String(c.admin_alias||'').trim(); return esc(al||nm2)+(al&&al!==nm2?'<span class="o">（'+esc(nm2)+'）</span>':''); };
@@ -280,14 +310,17 @@
       '<div class="ch-lab">後台備註（只有後台看得到）</div><textarea class="ch-memo" maxlength="2000" placeholder="例：想找聊感情的引路人，喜歡溫和一點的…">'+esc(c.notes||'')+'</textarea>'+
       '<div class="ch-saved" aria-live="polite">打完會自動儲存，跟「客戶管理」的備註是同一份</div>'+
       '<button type="button" class="ch-btn2" data-ch-cust="'+esc(c.id)+'">打開客戶資料 ›</button>';
-    var save=function(patch){ if(!window.rwAdminSaveCust) return Promise.reject(new Error('請重新整理後台')); return window.rwAdminSaveCust(c.id,patch); };
+    var save=function(patch){ return aSaveCust(c.id,patch); };
     nameEdit(b,{orig:nm2, cur:function(){ return c.admin_alias; }, html:nameHtml, rest:rest,
       save:function(v){ return save({admin_alias:v||null}).then(function(){ c.admin_alias=v||null; }); }});
     memoBind(b,function(v){ return save({notes:v}).then(function(){ c.notes=v; }); });
   }
   // 後台：引路人資料（admin.html 給的 rwAdminGuide），可以直接打開引路人管理那一位
   function adminGuideInfo(){
-    var b=sheet('引路人資料'), g=window.rwAdminGuide?window.rwAdminGuide(S.id):null;
+    var b=sheet('引路人資料');
+    aGuide(S.id).then(function(g){ if(b.isConnected) adminGuideDraw(b,g); },function(e){ if(b.isConnected) b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; });
+  }
+  function adminGuideDraw(b,g){
     if(!g){ b.innerHTML='<div class="ch-empty">找不到這位引路人的資料。</div>'; return; }
     var kv=function(k,v){ return v?'<div class="ch-kv"><span>'+k+'</span><span>'+v+'</span></div>':''; };
     b.innerHTML='<div class="ch-pf">'+avatar({guide_id:S.id,guide_name:g.name})+'<div style="min-width:0"><div class="ch-pf-n">'+esc(g.name||'引路人')+'</div><div class="ch-pf-s">'+esc(g.state||'')+'</div></div></div>'+
@@ -326,8 +359,8 @@
         var rb=e.target.closest('[data-ch-role]'); if(rb){ var ro=rb.getAttribute('data-ch-role'); if(ro!==S.role){ S.role=ro; try{ sessionStorage.setItem(isAdm()?'rw_achat_role':'rw_chat_role',ro); }catch(_){} list(); } return; }   // 切換會員／引路人
         if(e.target.closest('[data-ch-shx]') || (e.target.classList && e.target.classList.contains('ch-sm'))){ closeSheet(); return; }
         if(e.target.closest('[data-ch-info]')){ if(isOff()) offInfo(); else if(S.role==='guide') custInfo(); else if(S.role==='admin') adminInfo(); else if(S.role==='admin_g') adminGuideInfo(); else guideInfo(S.id,S.name); return; }
-        var gu=e.target.closest('[data-ch-guide]'); if(gu){ close(); if(window.rwAdminOpenGuide) window.rwAdminOpenGuide(gu.getAttribute('data-ch-guide')); return; }   // 後台：打開引路人管理那一位
-        var cu=e.target.closest('[data-ch-cust]'); if(cu){ close(); if(window.rwAdminOpenCust) window.rwAdminOpenCust(cu.getAttribute('data-ch-cust')); return; }   // 後台：打開客戶管理那一位
+        var gu=e.target.closest('[data-ch-guide]'); if(gu){ close(); if(window.rwAdminOpenGuide) window.rwAdminOpenGuide(gu.getAttribute('data-ch-guide')); else location.href='admin.html#guide='+enc(gu.getAttribute('data-ch-guide')); return; }   // 後台：打開引路人管理那一位（網站其他頁：到後台）
+        var cu=e.target.closest('[data-ch-cust]'); if(cu){ close(); if(window.rwAdminOpenCust) window.rwAdminOpenCust(cu.getAttribute('data-ch-cust')); else location.href='admin.html#cust='+enc(cu.getAttribute('data-ch-cust')); return; }   // 後台：打開客戶管理那一位（網站其他頁：到後台）
         var pf=e.target.closest('[data-ch-prof]'); if(pf){ close(); var u=new URL(pf.href,location.href); if(u.pathname===location.pathname && u.search===location.search){ e.preventDefault(); window.scrollTo(0,0); } return; }   // 已經在這位的介紹頁：關掉私訊就好
         var r=e.target.closest('[data-ch-open]'); if(r) thread(r.getAttribute('data-ch-open'),r.getAttribute('data-ch-name'),false,r.getAttribute('data-ch-cid')||''); }); }
     mask.hidden=false; document.body.style.overflow='hidden'; document.addEventListener('keydown',onKey);
