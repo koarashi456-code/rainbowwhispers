@@ -993,6 +993,17 @@ window.rwAdminCust=function(uid,cid){
   var nBk=TX.filter(function(t){ return t.customer_id===c.id && !isShopTx(t) && t.status!=='已取消' && t.status!=='已退費'; }).length;
   return {id:c.id,name:c.name,admin_alias:c.admin_alias,contact:c.contact,phone:c.phone,area:c.area,notes:c.notes,source:c.source,created_at:c.created_at,spent:custAgg(c.id).spent,bookings:nBk};
 };
+// 給 chat.js：私訊裡改稱呼（admin_alias）、後台備註（notes），存好以後客戶管理同一頁跟著換
+window.rwAdminSaveCust=async function(cid,patch){
+  var r=await db.from('customers').update(patch).eq('id',cid);
+  if(r.error) throw new Error(/admin_alias/.test(r.error.message||'')?'請先執行 SQL':(r.error.message||'存檔失敗'));
+  var c=custById(cid); if(!c) return;
+  Object.keys(patch).forEach(function(k){ c[k]=patch[k]; });
+  document.querySelectorAll('#list .cust[data-id="'+cid+'"]').forEach(function(el){
+    if('admin_alias' in patch){ var dn=el.querySelector('.a-dname'); if(dn) dn.innerHTML=adName(c); var av=el.querySelector('.cav'); if(av){ var nm=String(c.admin_alias||c.name||c.contact||'?').trim(); av.textContent=nm?Array.from(nm)[0]:'?'; } }
+    if('notes' in patch){ var ta=el.querySelector('[data-f="notes"]'); if(ta && document.activeElement!==ta) ta.value=c.notes||''; }
+  });
+};
 // 從私訊打開客戶管理的那一位
 window.rwAdminOpenCust=function(cid){
   goTab('customers'); ['search','f-source','f-status','f-type'].forEach(function(k){ var e=document.getElementById(k); if(e) e.value=''; }); render();
@@ -2675,6 +2686,6 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261207c"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
+<script src="nav.js?v=20261207d"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
 </body>
 </html>
