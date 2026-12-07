@@ -278,13 +278,14 @@ window.addEventListener('load',function(){
   }catch(e){}
 });
 
-// 私訊（會員 ↔ 預約過的引路人）：右上角 💬（小鈴鐺右邊；手機是最右上角），有新訊息顯示紅點；點了打開對話（用到才載 chat.js）
+// 私訊（會員 ↔ 預約過的引路人、會員 ↔ 彩之語官方）：右上角 💬（小鈴鐺右邊；手機是最右上角），有新訊息顯示紅點；點了打開對話（用到才載 chat.js）
 // 引路人帳號：紅點也算客人傳來的，打開後上面可以切換「會員｜引路人」
-// 網址 #chat、#chat=<引路人 id>（會員）、#gchat（引路人）也會打開
+// 會員的清單最上面固定是「彩之語 官方」（#chat=official，客服聯絡的連結也用這個）
+// 網址 #chat、#chat=<引路人 id>、#chat=official（會員）、#gchat（引路人）也會打開
 window.rwChat=function(opt){
   if(window.RWChat) return window.RWChat.open(opt);
   if(window._rwChatLoading) return; window._rwChatLoading=true;
-  var s=document.createElement('script'); s.src='chat.js?v=20261207b';
+  var s=document.createElement('script'); s.src='chat.js?v=20261207c';
   s.onload=function(){ window._rwChatLoading=false; if(window.RWChat) window.RWChat.open(opt); };
   s.onerror=function(){ window._rwChatLoading=false; };
   document.head.appendChild(s);
