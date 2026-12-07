@@ -29,7 +29,21 @@
     '.ch-back{font:inherit;font-size:15px;font-weight:500;color:#6B4A33;background:none;border:0;min-height:44px;padding:0 6px;cursor:pointer}'+
     '.ch-t{flex:1;min-width:0;font-family:"Noto Serif TC",serif;font-size:17px;font-weight:600;color:#6B4A33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
     '.ch-t small{display:block;font-family:"Noto Sans TC",sans-serif;font-size:11.5px;font-weight:400;color:#8C7963}'+
-    'a.ch-t{display:block;text-decoration:none;padding:4px 0;border-radius:8px;-webkit-tap-highlight-color:transparent}a.ch-t:active{opacity:.6}a.ch-t:hover small{text-decoration:underline}'+
+    'button.ch-t{display:block;text-align:left;background:none;border:0;padding:4px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}button.ch-t:active{opacity:.6}button.ch-t:hover small{text-decoration:underline}'+
+    /* 跳出來的框（引路人介紹／客戶資料）：蓋在聊天室上面，關掉就回到聊天 */
+    '.ch-sm{position:absolute;inset:0;z-index:5;background:rgba(60,45,30,.35);display:flex;align-items:flex-end}'+
+    '.ch-sh{width:100%;max-height:86%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#FFFDF8;border-radius:20px 20px 0 0;padding:12px 18px calc(28px + env(safe-area-inset-bottom));box-sizing:border-box;animation:chUp .22s ease-out}'+
+    '@keyframes chUp{from{transform:translateY(28px);opacity:.5}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.ch-sh{animation:none}}'+
+    '.ch-sh-h{display:flex;align-items:center;justify-content:space-between;margin:0 -8px 4px 0}.ch-sh-h b{font-family:"Noto Serif TC",serif;font-size:17px;font-weight:600;color:#6B4A33}'+
+    '.ch-pf{display:flex;align-items:center;gap:14px;margin:6px 0 12px}.ch-pf .ch-av{width:64px;height:64px}.ch-pf .ch-av span{width:56px;height:56px;font-size:22px}'+
+    '.ch-pf-n{font-family:"Noto Serif TC",serif;font-size:20px;font-weight:600;color:#6B4A33;line-height:1.3}.ch-pf-n .o{font-family:"Noto Sans TC",sans-serif;font-size:13px;font-weight:400;color:#76624C}.ch-pf-s{font-size:12.5px;color:#76624C;margin-top:3px;line-height:1.5}'+
+    '.ch-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ch-tags span{font-size:12.5px;color:#6B4A33;background:#F1E9DC;border-radius:999px;padding:4px 11px}'+
+    '.ch-intro{font-size:14px;line-height:1.75;color:#4A3A2A;white-space:pre-wrap;word-break:break-word;background:#FBF6EC;border:1px solid #EFE3CE;border-radius:14px;padding:12px 14px;margin:0 0 10px}'+
+    '.ch-lab{font-size:12.5px;font-weight:600;color:#76624C;margin:14px 0 4px}'+
+    '.ch-kv{display:flex;justify-content:space-between;gap:14px;font-size:13.5px;line-height:1.45;padding:7px 0;border-bottom:1px dashed #EFE3CE}.ch-kv span:first-child{color:#76624C;flex:none}.ch-kv span:last-child{text-align:right;color:#4A3A2A;word-break:break-word}'+
+    '.ch-memo{display:block;text-align:left;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.55;color:#4A3A2A;background:#fff;border:1px solid #E6D8C2;border-radius:12px;padding:10px 12px;min-height:104px;resize:vertical;outline:none}'+
+    '.ch-memo:focus{border-color:#C9B2E0;box-shadow:0 0 0 2px #EFE6F8}.ch-saved{font-size:12px;min-height:18px;margin-top:5px;color:#76624C}'+
+    '.ch-btn2{display:block;width:100%;box-sizing:border-box;margin-top:16px;font:inherit;font-size:14.5px;font-weight:600;color:#6B4A33;background:#fff;border:1.5px solid #E2D4BE;border-radius:999px;min-height:46px;line-height:43px;text-align:center;text-decoration:none;cursor:pointer}.ch-btn2:active{opacity:.7}'+
     '.ch-x{flex:none;width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1;color:#8C7963;border-radius:50%;cursor:pointer}'+
     '.ch-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}'+
     '.ch-list{background:#fff;margin:12px;border:1px solid #EFE3CE;border-radius:14px;overflow:hidden}'+
@@ -84,14 +98,14 @@
     ? {threads:'guide_chat_threads', msgs:function(id){ return rpc('guide_chat_messages',{p_member:id}); }, send:function(id,b){ return rpc('guide_send_chat',{p_member:id,p_body:b}); }}
     : {threads:'my_chat_threads', msgs:function(id){ return rpc('my_chat_messages',{p_guide:id}); }, send:function(id,b){ return rpc('send_my_chat',{p_guide:id,p_body:b}); }}; }
   function stop(){ if(S.timer){ clearInterval(S.timer); S.timer=null; } }
-  function onKey(e){ if(e.key==='Escape'){ if(S.view==='thread' && !S.direct) list(); else close(); } }
+  function onKey(e){ if(e.key==='Escape'){ if(closeSheet()) return; if(S.view==='thread' && !S.direct) list(); else close(); } }
   function close(){ stop(); if(mask) mask.hidden=true; document.body.style.overflow=''; document.removeEventListener('keydown',onKey);
     if(/^#g?chat/.test(location.hash) && history.replaceState) history.replaceState(null,'',location.pathname+location.search);
     if(window.rwChatBadge) window.rwChatBadge(); }
-  // link：有的話名字可以點（會員看引路人 → 引路人介紹頁）
-  function head(title,sub,back,link){ var t=esc(title)+(sub?'<small>'+esc(sub)+'</small>':'');
+  // info：名字可以點，跳出框（會員看引路人介紹、引路人看客戶資料＋備註），聊天室不關
+  function head(title,sub,back,info){ var t=esc(title)+(sub?'<small>'+esc(sub)+'</small>':'');
     return '<div class="ch-h">'+(back?'<button type="button" class="ch-back" data-ch-back>‹ 返回</button>':'<span style="width:6px"></span>')+
-      (link?'<a class="ch-t" href="'+esc(link)+'" data-ch-prof>'+t+'</a>':'<div class="ch-t">'+t+'</div>')+
+      (info?'<button type="button" class="ch-t" data-ch-info>'+t+'</button>':'<div class="ch-t">'+t+'</div>')+
       '<button type="button" class="ch-x" data-ch-x aria-label="關閉">×</button></div>'; }
   function avatar(x){ var nm=S.role==='guide'?(x.name||'會員'):(x.guide_name||'引路人'), ini=Array.from(String(nm).trim()||'?')[0];
     var img=S.role==='guide'||!window.SUPA?'':'<img alt="" loading="lazy" src="'+esc(window.SUPA.url+'/storage/v1/object/public/guide-photos/'+encodeURIComponent(x.guide_id)+'.jpg')+'" onerror="this.remove()">';
@@ -105,7 +119,7 @@
         if(!L.length){ b.innerHTML='<div class="ch-empty">'+(S.role==='guide'?'客人預約你以後，就可以在這裡私訊你。':'預約過引路人以後，<br>就可以在這裡私訊他。<br><br><a href="booking.html#pick">去預約引路人 ›</a>')+'</div>'; return; }
         b.innerHTML='<div class="ch-list">'+L.map(function(x){ var id=S.role==='guide'?x.member_uid:x.guide_id, nm=S.role==='guide'?(x.name||'會員'):(x.guide_name||'引路人'), un=Number(x.unread)||0;
           var pv=x.last_body?((x.last_sender===(S.role==='guide'?'guide':'member')?'你：':'')+x.last_body):'還沒有訊息，點進去打個招呼';
-          return '<button type="button" class="ch-row'+(un?' unread':'')+'" data-ch-open="'+esc(id)+'" data-ch-name="'+esc(nm)+'">'+avatar(x)+'<span class="ch-m"><b>'+esc(nm)+'<small>'+esc(when(x.last_at))+'</small></b><span>'+esc(pv)+'</span></span>'+(un?'<span class="ch-n">'+(un>99?'99+':un)+'</span>':'')+'</button>'; }).join('')+'</div>';
+          return '<button type="button" class="ch-row'+(un?' unread':'')+'" data-ch-open="'+esc(id)+'" data-ch-name="'+esc(nm)+'"'+(S.role==='guide'&&x.customer_id?' data-ch-cid="'+esc(x.customer_id)+'"':'')+'>'+avatar(x)+'<span class="ch-m"><b>'+esc(nm)+'<small>'+esc(when(x.last_at))+'</small></b><span>'+esc(pv)+'</span></span>'+(un?'<span class="ch-n">'+(un>99?'99+':un)+'</span>':'')+'</button>'; }).join('')+'</div>';
       }).catch(function(e){ var b=box.querySelector('.ch-body'); if(b && S.view==='list') b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; }); };
     load(); S.timer=setInterval(load,15000);
   }
@@ -118,11 +132,63 @@
     w.innerHTML='<div class="ch-msgs">'+h+'</div>';
     if(!keepPos || nearBottom) w.scrollTop=w.scrollHeight;
   }
+  // ===== 跳出來的框 =====
+  function restGet(path){ return new Promise(function(res,rej){
+    var go=function(){ fetch(window.SUPA.url+'/rest/v1/'+path,{headers:{apikey:window.SUPA.key,Authorization:'Bearer '+(tok()||window.SUPA.key)}})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(res).catch(function(){ rej(new Error('連線失敗，請稍後再試')); }); };
+    if(window.SUPA) go(); else if(window.rwWithSupa) rwWithSupa(go); else rej(new Error('連線失敗')); }); }
+  function sheet(title){ closeSheet();
+    var m=document.createElement('div'); m.className='ch-sm'; m.setAttribute('data-ch-sm','');
+    m.innerHTML='<div class="ch-sh" role="dialog" aria-label="'+esc(title)+'"><div class="ch-sh-h"><b>'+esc(title)+'</b><button type="button" class="ch-x" data-ch-shx aria-label="關閉">×</button></div><div data-ch-shb><div class="ch-empty">載入中…</div></div></div>';
+    box.appendChild(m); return m.querySelector('[data-ch-shb]'); }
+  function closeSheet(){ var m=box&&box.querySelector('[data-ch-sm]'); if(!m) return false; var n=m.querySelector('.ch-memo'); if(n) n.blur(); m.remove(); return true; }   // 關掉前先存備註
+  function wallTxt(s){ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(s||'')); if(!m) return ''; var d=new Date(+m[1],m[2]-1,+m[3]); return (+m[2])+'/'+(+m[3])+'（'+WD.charAt(d.getDay())+'）'+m[4]+':'+m[5]; }
+  function money(n){ return '$'+(Number(n)||0).toLocaleString(); }
+  // 會員：引路人介紹（大頭照、地區、服務、自我介紹、方案）
+  var GINFO={};
+  function guideInfo(id,name){
+    var b=sheet('引路人介紹');
+    var p=GINFO[id]||(GINFO[id]=Promise.all([restGet('public_guides?id=eq.'+encodeURIComponent(id)+'&select=*'),restGet('public_plans?guide_id=eq.'+encodeURIComponent(id)+'&select=label,price,unit,guide_id&order=price').catch(function(){ return []; })])
+      .then(function(r){ var g=(r[0]||[]).filter(function(x){ return x.id===id; })[0]; if(!g) throw new Error('找不到這位引路人的介紹'); return {g:g,plans:(r[1]||[]).filter(function(x){ return !x.guide_id||x.guide_id===id; })}; }));
+    p.then(function(d){ if(!b.isConnected) return; var g=d.g, sv=Array.isArray(g.services)?g.services:String(g.services||'').split(/[、,，]/).filter(Boolean);
+      var sub=[g.region,g.service_mode].filter(Boolean).map(esc).join('　·　');
+      b.innerHTML='<div class="ch-pf">'+avatar({guide_id:id,guide_name:g.name||name})+'<div><div class="ch-pf-n">'+esc(g.name||name||'引路人')+'</div>'+(sub?'<div class="ch-pf-s">📍 '+sub+'</div>':'')+'</div></div>'+
+        (sv.length?'<div class="ch-tags">'+sv.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>':'')+
+        '<div class="ch-intro">'+(g.notes?esc(g.notes):'<span style="color:#8C7963">這位引路人還沒寫自我介紹。</span>')+'</div>'+
+        (d.plans.length?'<div class="ch-lab">方案</div>'+d.plans.map(function(x){ return '<div class="ch-kv"><span>'+esc(x.label||'')+'</span><span>'+money(x.price)+'</span></div>'; }).join(''):'')+
+        '<a class="ch-btn2" href="guide.html?id='+encodeURIComponent(id)+'" data-ch-prof>看可預約時間・預約 ›</a>';
+    }).catch(function(e){ delete GINFO[id]; if(b.isConnected) b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; });
+  }
+  // 引路人：客戶資料＋我的備註（跟「客戶管理」的備註是同一份，只有引路人自己看得到）
+  function custInfo(){
+    var b=sheet('客戶資料'), name=S.name;
+    var cidP=S.cid?Promise.resolve(S.cid):rpc('guide_chat_threads').then(function(L){ var x=(L||[]).filter(function(t){ return t.member_uid===S.id; })[0]; return (x&&x.customer_id)||''; },function(){ return ''; });
+    Promise.all([cidP,rpc('my_guide_customers')]).then(function(r){ if(!b.isConnected) return;
+      var cid=r[0], cs=Array.isArray(r[1])?r[1]:[], c=cid?cs.filter(function(x){ return x.id===cid; })[0]:null;
+      if(!c){ var nm=String(name||'').trim(), hit=cs.filter(function(x){ return nm && (String(x.alias||'').trim()===nm || String(x.name||'').trim()===nm); }); if(hit.length===1) c=hit[0]; }   // 找不到編號時用名字對（同名只有一位才算）
+      if(!c){ b.innerHTML='<div class="ch-empty">這位客人還沒有預約紀錄。<br>預約過以後，這裡會顯示他的資料，也可以寫備註。</div>'; return; }
+      var al=String(c.alias||'').trim(), nm2=String(c.name||'').trim()||'客戶';
+      var now=new Date(), nw=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+'T'+p2(now.getHours())+':'+p2(now.getMinutes());
+      var os=(c.orders||[]).filter(function(o){ return o.appointment_at && o.status!=='已取消' && o.status!=='已退費'; });
+      var nx=os.filter(function(o){ return o.status==='已預約' && String(o.appointment_at).slice(0,16)>nw; }).sort(function(a,b2){ return String(a.appointment_at).localeCompare(String(b2.appointment_at)); })[0];
+      var ls=os.filter(function(o){ return String(o.appointment_at).slice(0,16)<=nw; }).sort(function(a,b2){ return String(b2.appointment_at).localeCompare(String(a.appointment_at)); })[0];
+      var od=function(o){ return wallTxt(o.appointment_at)+'　'+esc(String(o.service||'').split('｜')[0].replace(/（[^）]*）$/,''))+(o.status&&o.status!=='已預約'?'（'+esc(o.status)+'）':''); };
+      var kv=function(k,v){ return v?'<div class="ch-kv"><span>'+k+'</span><span>'+v+'</span></div>':''; };
+      b.innerHTML='<div class="ch-pf">'+avatar({name:al||nm2})+'<div><div class="ch-pf-n">'+esc(al||nm2)+(al&&al!==nm2?'<span class="o">（'+esc(nm2)+'）</span>':'')+'</div><div class="ch-pf-s">客人</div></div></div>'+
+        kv(/@/.test(c.contact||'')?'信箱':'聯絡',esc(c.contact||''))+kv('電話',esc(c.phone||''))+kv('地區',esc(c.area||''))+
+        kv('消費',(c.bookings||0)+' 次・'+money(c.spend))+(nx?kv('下次預約',od(nx)):'')+(ls?kv('上次',od(ls)):'')+
+        '<div class="ch-lab">我的備註（只有你看得到）</div><textarea class="ch-memo" maxlength="1000" placeholder="例：喜歡溫和陪伴，下次想聊感情…">'+esc(c.note||'')+'</textarea>'+
+        '<div class="ch-saved" aria-live="polite">打完會自動儲存，跟「客戶管理」的備註是同一份</div>';
+      var ta=b.querySelector('.ch-memo'), svd=b.querySelector('.ch-saved'), last=ta.value;
+      ta.addEventListener('blur',function(){ if(ta.value===last) return; var v=ta.value; svd.textContent='儲存中…'; svd.style.color='#76624C';
+        rpc('set_my_customer_note',{p_customer_id:c.id,p_note:v}).then(function(){ last=v; c.note=v; svd.textContent='✓ 已儲存'; svd.style.color='#4F8E6E'; })
+          .catch(function(e){ svd.textContent='儲存失敗：'+e.message; svd.style.color='#B4566E'; }); });
+    }).catch(function(e){ if(b.isConnected) b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; });
+  }
   // 跟一個人的對話
-  function thread(id,name,direct){
-    stop(); S.view='thread'; S.id=id; S.name=name||''; S.n=-1; S.direct=!!direct;
-    var prof=S.role==='member'?'guide.html?id='+encodeURIComponent(id):'';   // 會員：點引路人名字看他的介紹
-    box.innerHTML=head(S.name||(S.role==='guide'?'會員':'引路人'),S.role==='guide'?'客人':'引路人・看介紹 ›',!direct,prof)+
+  function thread(id,name,direct,cid){
+    stop(); S.view='thread'; S.id=id; S.name=name||''; S.n=-1; S.direct=!!direct; S.cid=cid||'';
+    box.innerHTML=head(S.name||(S.role==='guide'?'會員':'引路人'),S.role==='guide'?'客人・看資料 ›':'引路人・看介紹 ›',!direct,true)+
       '<div class="ch-body"><div class="ch-empty">載入中…</div></div><div class="ch-err" data-ch-err></div>'+
       '<form class="ch-in" data-ch-form><textarea rows="1" maxlength="1000" placeholder="輸入訊息…" aria-label="輸入訊息" data-ch-text></textarea><button type="submit" class="ch-send" data-ch-send disabled>傳送</button></form>';
     var ta=box.querySelector('[data-ch-text]'), sb=box.querySelector('[data-ch-send]'), er=box.querySelector('[data-ch-err]');
@@ -147,8 +213,10 @@
       mask.addEventListener('click',function(e){ if(e.target===mask || e.target.closest('[data-ch-x]')){ close(); return; }
         if(e.target.closest('[data-ch-back]')){ list(); return; }
         var rb=e.target.closest('[data-ch-role]'); if(rb){ var ro=rb.getAttribute('data-ch-role'); if(ro!==S.role){ S.role=ro; try{ sessionStorage.setItem('rw_chat_role',ro); }catch(_){} list(); } return; }   // 切換會員／引路人
+        if(e.target.closest('[data-ch-shx]') || (e.target.classList && e.target.classList.contains('ch-sm'))){ closeSheet(); return; }
+        if(e.target.closest('[data-ch-info]')){ if(S.role==='guide') custInfo(); else guideInfo(S.id,S.name); return; }
         var pf=e.target.closest('[data-ch-prof]'); if(pf){ close(); var u=new URL(pf.href,location.href); if(u.pathname===location.pathname && u.search===location.search){ e.preventDefault(); window.scrollTo(0,0); } return; }   // 已經在這位的介紹頁：關掉私訊就好
-        var r=e.target.closest('[data-ch-open]'); if(r) thread(r.getAttribute('data-ch-open'),r.getAttribute('data-ch-name')); }); }
+        var r=e.target.closest('[data-ch-open]'); if(r) thread(r.getAttribute('data-ch-open'),r.getAttribute('data-ch-name'),false,r.getAttribute('data-ch-cid')||''); }); }
     mask.hidden=false; document.body.style.overflow='hidden'; document.addEventListener('keydown',onKey);
     var auto=opt.role!=='guide' && opt.role!=='member';   // 從右上角 💬 打開：引路人帳號自動選有新訊息的那邊
     if(!opt.id){ stop(); S.view='list'; box.innerHTML=head('私訊','',false)+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
