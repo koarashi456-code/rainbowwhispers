@@ -979,6 +979,9 @@ async function loadAll(){
   if(activeTab==='cal') renderCal(true);
   buildNotifs(ALL,GUIDES,TX,PKGS); startNotifPoll();
   rwAdminChatBadge(); if(!window._achatPoll) window._achatPoll=setInterval(rwAdminChatBadge,30000);
+  // 從網站其他頁的 💬 按「打開客戶資料／引路人資料」過來（admin.html#cust=… / #guide=…）
+  if(!window._achatHash){ window._achatHash=1; var hm=/^#(cust|guide)=(.+)$/.exec(location.hash||'');
+    if(hm){ history.replaceState(null,'',location.pathname+location.search); var hid=decodeURIComponent(hm[2]); if(hm[1]==='cust') rwAdminOpenCust(hid); else rwAdminOpenGuide(hid); } }
 }
 
 /* ===== 官方私訊（SQL：official_messages、official_guide_messages、admin_official_*、admin_guide_*、admin_chat_unread；畫面在 chat.js）=====
@@ -2686,6 +2689,6 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261207d"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
+<script src="nav.js?v=20261207e"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
 </body>
 </html>

@@ -282,10 +282,14 @@ window.addEventListener('load',function(){
 // 引路人帳號：紅點也算客人傳來的，打開後上面可以切換「會員｜引路人」
 // 會員的清單最上面固定是「彩之語 官方」（#chat=official，客服聯絡的連結也用這個）
 // 網址 #chat、#chat=<引路人 id>、#chat=official（會員）、#gchat（引路人）也會打開
+// 管理員帳號：網站上的 💬 跟後台一樣（上面切換「會員｜引路人」）；在引路人頁按私訊＝以官方身分跟這位引路人聊
+function rwIsAdminTk(){ var tk=window.rwMemberToken&&window.rwMemberToken(); return !!tk && rwTokenSub(tk)===RW_ADMIN_UID; }
 window.rwChat=function(opt){
+  opt=opt||{};
+  if((!opt.role||opt.role==='member') && rwIsAdminTk()) opt=(opt.id&&opt.id!=='official')?{role:'admin_g',id:opt.id,name:opt.name||''}:{role:'admin',auto:true};
   if(window.RWChat) return window.RWChat.open(opt);
   if(window._rwChatLoading) return; window._rwChatLoading=true;
-  var s=document.createElement('script'); s.src='chat.js?v=20261207d';
+  var s=document.createElement('script'); s.src='chat.js?v=20261207e';
   s.onload=function(){ window._rwChatLoading=false; if(window.RWChat) window.RWChat.open(opt); };
   s.onerror=function(){ window._rwChatLoading=false; };
   document.head.appendChild(s);
@@ -313,11 +317,11 @@ window.addEventListener('load',function(){
     document.querySelectorAll('[data-rw-chat-slot]').forEach(function(sl){ if(sl.querySelector('button')) return;
       sl.innerHTML='<button type="button" class="rw-bell rw-chatb" aria-label="私訊">'+CHAT_SVG+'<b class="rw-chat-n2"></b></button>';
       sl.querySelector('button').onclick=function(){ window.rwChat({}); }; });
-    // 還沒看的私訊數（會員那邊＋引路人那邊加起來；不是引路人的話引路人那邊是 0）
+    // 還沒看的私訊數（會員那邊＋引路人那邊加起來；不是引路人的話引路人那邊是 0）；管理員＝會員＋引路人傳給官方的
     window.rwChatBadge=function(){ rwWithSupa(function(){
       var one=function(f){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'})
-        .then(function(r){ return r.ok?r.json():0; }).then(function(n){ return Number(n)||0; }).catch(function(){ return 0; }); };
-      Promise.all([one('my_chat_unread'),one('guide_chat_unread')]).then(function(r){ var n=r[0]+r[1];
+        .then(function(r){ return r.ok?r.json():0; }).then(function(n){ return n&&typeof n==='object'?(Number(n.m)||0)+(Number(n.g)||0):(Number(n)||0); }).catch(function(){ return 0; }); };
+      (rwTokenSub(tk)===RW_ADMIN_UID?Promise.all([one('admin_chat_unread'),0]):Promise.all([one('my_chat_unread'),one('guide_chat_unread')])).then(function(r){ var n=r[0]+r[1];
           document.querySelectorAll('#rw-chat-n,.rw-chat-n2').forEach(function(b){ b.textContent=n>99?'99+':n; b.classList.toggle('on',n>0); }); }); }); };
     window.rwChatBadge(); setInterval(window.rwChatBadge,60000);
   }catch(e){}
