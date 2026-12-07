@@ -434,7 +434,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261126e"></script>
+<script src="nav.js?v=20261207b"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -1149,6 +1149,15 @@ async function loadGuideCustomers(){
   });
   loadGuidePkgs();
 }
+// 私訊裡改了客人的稱呼／備註：客戶管理這邊同步更新（同一份資料，不用重新整理）
+window.addEventListener('rw-cust-updated',function(e){ var d=e.detail||{}; if(!d.id) return;
+  (GCUST||[]).forEach(function(m){ if(m.id===d.id){ if(d.alias!==undefined) m.alias=d.alias; if(d.note!==undefined) m.note=d.note; } });
+  document.querySelectorAll('#g-members .gc-card[data-cid]').forEach(function(card){ if(card.getAttribute('data-cid')!==d.id) return;
+    var row=card.closest('.gx')||card, eb=card.querySelector('.gc-edit');
+    if(d.alias!==undefined){ var nm=gcName(d.alias, eb?eb.getAttribute('data-orig'):''); if(eb) eb.setAttribute('data-alias',d.alias); row.querySelectorAll('.gc-dname').forEach(function(x){ x.innerHTML=nm; }); }
+    if(d.note!==undefined){ var ta=card.querySelector('.gc-note'); if(ta && document.activeElement!==ta) ta.value=d.note; }
+  });
+});
 // 客戶明細裡的消費紀錄：平常收起來，點「消費紀錄」展開；點一筆打開跟交易紀錄一樣的明細
 function gcTog(t,open){ var l=t.nextElementSibling; if(!l) return; if(open==null) open=l.hidden; l.hidden=!open; t.setAttribute('aria-expanded',open?'true':'false'); var s=t.querySelector('span'); if(s) s.textContent=open?'收起 ▴':s.getAttribute('data-hint')+'・點開 ▾'; }
 (function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var t=e.target.closest('.gc-tog'); if(t){ gcTog(t); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(!b) return; var ref=b.getAttribute('data-ref'); if(!ref) return; if(!GORD.length) await loadGuideOrders(); for(var j=0;j<GORD.length;j++){ if(GORD[j].order_ref===ref){ openGOrder(j); return; } } }); })();
