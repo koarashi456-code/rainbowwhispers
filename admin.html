@@ -981,10 +981,10 @@ async function loadAll(){
   rwAdminChatBadge(); if(!window._achatPoll) window._achatPoll=setInterval(rwAdminChatBadge,30000);
 }
 
-/* ===== 官方私訊（SQL：official_messages、admin_official_*；畫面在 chat.js，用 role:'admin' 打開）=====
-   右上角 💬：會員傳給官方的訊息，紅點＝還沒看的；客戶管理打開會員按「💬 私訊」可以主動傳 */
+/* ===== 官方私訊（SQL：official_messages、official_guide_messages、admin_official_*、admin_guide_*、admin_chat_unread；畫面在 chat.js）=====
+   右上角 💬：上面切換「會員｜引路人」，紅點＝兩邊還沒看的加起來；客戶管理（有會員帳號的）、引路人管理打開按「💬 私訊」可以主動傳 */
 function openAChat(opt){ if(window.rwChat) window.rwChat(Object.assign({role:'admin'},opt||{})); }
-async function rwAdminChatBadge(){ var n=0; try{ var r=await db.rpc('admin_official_unread'); n=r.error?0:(Number(r.data)||0); }catch(e){}
+async function rwAdminChatBadge(){ var n=0; try{ var r=await db.rpc('admin_chat_unread'); if(!r.error && r.data) n=(Number(r.data.m)||0)+(Number(r.data.g)||0); }catch(e){}
   var b=$('#achat-badge'); if(b){ b.textContent=n>99?'99+':n; b.classList.toggle('show',n>0); } }
 window.rwAdminChatBadge=rwAdminChatBadge;
 // 給 chat.js：用會員帳號（或客戶 id）找客戶資料
@@ -998,7 +998,14 @@ window.rwAdminOpenCust=function(cid){
   goTab('customers'); ['search','f-source','f-status','f-type'].forEach(function(k){ var e=document.getElementById(k); if(e) e.value=''; }); render();
   setTimeout(function(){ var card=document.querySelector('#list .cust[data-id="'+cid+'"]'); if(!card) return; if(isM()) mOpenCard(card); else { card.classList.remove('collapsed'); card.scrollIntoView({block:'center'}); } },80);
 };
-$('#achat').onclick=function(e){ e.stopPropagation(); closeBell(); openAChat(); };
+$('#achat').onclick=function(e){ e.stopPropagation(); closeBell(); openAChat({auto:true}); };
+// 給 chat.js：引路人資料、打開引路人管理的那一位
+window.rwAdminGuide=function(id){ var g=guideById(id); if(!g) return null; var st=guideStatsOf(id);
+  return {name:g.name,email:g.email,phone:g.phone,region:g.region,service_mode:g.service_mode,portal:!!g.portal_enabled,state:g.pending?'待申請':g.active?'上架中':'已停用',n:st.n,amt:st.amt}; };
+window.rwAdminOpenGuide=function(id){
+  goTab('guides'); ['g-filter','g-search','g-region','g-mode'].forEach(function(k){ var e=document.getElementById(k); if(e) e.value=''; }); renderGuides();
+  setTimeout(function(){ var card=document.querySelector('#glist .cust[data-id="'+id+'"]'); if(!card) return; if(isM()) mOpenCard(card); else { card.classList.remove('collapsed'); card.scrollIntoView({block:'center'}); } },80);
+};
 
 /* ===== 金額彙總 ===== */
 // 舊資料：以前用儲值付款時，優惠折抵會記成 topups（方式「優惠折抵」）；現在網站已經沒有儲值
@@ -1245,7 +1252,7 @@ function guideCard(g){
         '<span class="gsub">'+(esc([g.region,g.service_mode].filter(Boolean).join('・'))||'還沒填地區')+'</span></span>'+
       '<span class="grs'+(pend?' warn':'')+'">'+(pend?pend+' 個方案待審':st.n?'預約 '+st.n:'')+'</span>'+guideBadge(g)+'<button type="button" class="g-editbtn" data-gedit aria-label="編輯引路人資料" title="編輯資料"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 5.3 15.6 15.8 5.1a1.8 1.8 0 0 1 2.6 0l.5.5a1.8 1.8 0 0 1 0 2.6L8.4 18.7z"/><path d="M13.8 7.1l3.1 3.1"/></svg></button><span class="ggo">›</span></div>'+
     '<div class="cbody">'+
-    '<div class="cd-meta">'+(jd?jd+' 加入・':'')+(g.portal_enabled?'已開通引路人後台':'還沒開通引路人後台')+'<button type="button" class="gp-rm" data-gp-del hidden>移除大頭照</button><span class="gp-msg" data-gp-msg></span></div>'+
+    '<div class="cd-meta"><span>'+(jd?jd+' 加入・':'')+(g.portal_enabled?'已開通引路人後台':'還沒開通引路人後台')+'</span><button type="button" class="gp-rm" data-gp-del hidden>移除大頭照</button><span class="gp-msg" data-gp-msg></span><button type="button" class="a-chat" data-gchat>💬 私訊</button></div>'+
     fold('pay','交易結算',st.n?'有效 '+st.n+' 筆・'+money(st.amt):'還沒有交易',guideSettleHtml(g))+
     '<div class="gloc-box">'+
       '<button type="button" class="gloc-tog cd-tog" data-gloc-tog aria-expanded="false">服務地點（實體）<span data-gloc-hint>點開 ▾</span></button>'+
@@ -1558,6 +1565,8 @@ function bindGuideRolesCaps(el,id){
 function bindGuides(){
   document.querySelectorAll('#glist .cust').forEach(function(el){
     var id=el.getAttribute('data-id');
+    var gcb=el.querySelector('[data-gchat]');   // 官方私訊這位引路人
+    if(gcb) gcb.onclick=function(e){ e.stopPropagation(); var g=guideById(id); openAChat({role:'admin_g', id:id, name:(g&&g.name)||'引路人'}); };
     bindGuidePlans(el);
     bindGuideLegacy(el,id);
     bindGuidePhoto(el,id);

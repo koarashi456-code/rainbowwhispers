@@ -1,9 +1,11 @@
 /* 彩之語：私訊（會員 ↔ 預約過的引路人、會員 ↔ 彩之語官方）
    右上角 💬（nav.js）；引路人帳號上面多一排「會員｜引路人」可以切換：會員＝跟預約過的引路人聊，引路人＝客人傳來的訊息
-   會員的清單最上面固定是「彩之語 官方」（不用預約過也能傳）；後台（admin.html）右上角 💬 用 role:'admin' 打開，看會員傳給官方的訊息
+   會員的清單、引路人的「引路人」那邊，最上面都固定是「彩之語 官方」（會員不用預約過也能傳）
+   後台（admin.html）右上角 💬 用 role:'admin' 打開，上面切換「會員｜引路人」（role 'admin'／'admin_g'）
    網址 #chat、#chat=<引路人 id>、#chat=official（會員）、#gchat（引路人）
    資料：SQL my_chat_threads／my_chat_messages／send_my_chat（會員）、guide_chat_threads／guide_chat_messages／guide_send_chat（引路人）、
-         my_official_chat／my_official_messages／send_my_official（會員↔官方）、admin_official_threads／admin_official_messages／admin_send_official（後台）
+         my_official_*／send_my_official（會員↔官方）、guide_official_*／guide_send_official（引路人↔官方）、
+         admin_official_*／admin_send_official（後台↔會員）、admin_guide_*／admin_send_guide（後台↔引路人）、admin_chat_unread
    打開對話就算已讀；開著的時候每幾秒看一次有沒有新訊息 */
 (function(){
   if(window.RWChat) return;
@@ -82,10 +84,12 @@
     '.ch-sw button{flex:1;font:inherit;font-size:14.5px;font-weight:600;color:#8C7963;background:none;border:0;border-radius:999px;min-height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}'+
     '.ch-sw button.on{background:#fff;color:#6B4A33;box-shadow:0 1px 3px rgba(107,74,51,.16)}.ch-sw button:active{opacity:.7}'+
     '.ch-sw i{font-style:normal;min-width:18px;height:18px;border-radius:999px;background:#D4694E;color:#fff;font-size:11px;font-weight:600;line-height:18px;padding:0 5px;box-sizing:border-box}.ch-sw i:empty{display:none}';
-  var mask=null, box=null, S={role:'member', view:'list', id:'', name:'', n:-1, timer:null, last:null, isG:null, un:{m:0,g:0}};
+  var mask=null, box=null, S={role:'member', view:'list', id:'', name:'', n:-1, timer:null, last:null, isG:null, un:{m:0,g:0,am:0,ag:0}};
   var OFF='official', OFFN='彩之語 官方', LINE='https://lin.ee/t0NBjud0';   // 會員 ↔ 官方 那一段對話的 id
-  function meS(){ return S.role==='guide'?'guide':S.role==='admin'?'admin':'member'; }   // 自己傳的訊息 sender 是什麼
-  function isOff(){ return S.role==='member' && S.id===OFF; }
+  function isAdm(){ return S.role==='admin'||S.role==='admin_g'; }
+  function peerG(){ return S.role==='member'||S.role==='admin_g'; }   // 對方是引路人（清單用 guide_id／guide_name）
+  function meS(){ return S.role==='guide'?'guide':isAdm()?'admin':'member'; }   // 自己傳的訊息 sender 是什麼
+  function isOff(){ return (S.role==='member'||S.role==='guide') && S.id===OFF; }
   function badges(){ if(window.rwChatBadge) window.rwChatBadge(); if(window.rwAdminChatBadge) window.rwAdminChatBadge(); }
   // 這個帳號是不是引路人（是的話私訊上面可以切換會員／引路人）；同一次瀏覽只問一次
   function guideCheck(){
@@ -97,17 +101,21 @@
   }
   // 兩邊各有幾則還沒看
   function unreads(){
+    if(isAdm()) return rpc('admin_chat_unread').catch(function(){ return null; }).then(function(d){ d=d||{}; S.un.am=Number(d.m)||0; S.un.ag=Number(d.g)||0; drawSw(); return S.un; });
     return Promise.all([rpc('my_chat_unread').catch(function(){ return 0; }), S.isG?rpc('guide_chat_unread').catch(function(){ return 0; }):0])
-      .then(function(r){ S.un={m:Number(r[0])||0,g:Number(r[1])||0}; drawSw(); return S.un; });
+      .then(function(r){ S.un.m=Number(r[0])||0; S.un.g=Number(r[1])||0; drawSw(); return S.un; });
   }
-  function swHtml(){ if(!S.isG || S.role==='admin') return '';
-    return '<div class="ch-sw" role="tablist" aria-label="切換身分">'+[['member','會員'],['guide','引路人']].map(function(r){ var on=S.role===r[0];
-      return '<button type="button" role="tab" aria-selected="'+on+'"'+(on?' class="on"':'')+' data-ch-role="'+r[0]+'">'+r[1]+'<i data-ch-un="'+r[0]+'"></i></button>'; }).join('')+'</div>'; }
-  function drawSw(){ if(!box) return; box.querySelectorAll('[data-ch-un]').forEach(function(i){ var n=S.un[i.getAttribute('data-ch-un')==='guide'?'g':'m']||0; i.textContent=n?(n>99?'99+':n):''; }); }
+  // 上面的切換：引路人帳號＝會員｜引路人；後台＝會員｜引路人（跟誰聊）
+  function tabs(){ return isAdm()?[['admin','會員','am'],['admin_g','引路人','ag']]:S.isG?[['member','會員','m'],['guide','引路人','g']]:null; }
+  function swHtml(){ var T=tabs(); if(!T) return '';
+    return '<div class="ch-sw" role="tablist" aria-label="'+(isAdm()?'切換對象':'切換身分')+'">'+T.map(function(r){ var on=S.role===r[0];
+      return '<button type="button" role="tab" aria-selected="'+on+'"'+(on?' class="on"':'')+' data-ch-role="'+r[0]+'">'+r[1]+'<i data-ch-un="'+r[2]+'"></i></button>'; }).join('')+'</div>'; }
+  function drawSw(){ if(!box) return; box.querySelectorAll('[data-ch-un]').forEach(function(i){ var n=S.un[i.getAttribute('data-ch-un')]||0; i.textContent=n?(n>99?'99+':n):''; }); }
   function css(){ if(document.getElementById('ch-css')) return; var s=document.createElement('style'); s.id='ch-css'; s.textContent=CSS; document.head.appendChild(s); }
   function api(){
     if(S.role==='admin') return {threads:'admin_official_threads', msgs:function(id){ return rpc('admin_official_messages',{p_member:id}); }, send:function(id,b){ return rpc('admin_send_official',{p_member:id,p_body:b}); }};
-    if(S.role==='guide') return {threads:'guide_chat_threads', msgs:function(id){ return rpc('guide_chat_messages',{p_member:id}); }, send:function(id,b){ return rpc('guide_send_chat',{p_member:id,p_body:b}); }};
+    if(S.role==='admin_g') return {threads:'admin_guide_threads', msgs:function(id){ return rpc('admin_guide_messages',{p_guide:id}); }, send:function(id,b){ return rpc('admin_send_guide',{p_guide:id,p_body:b}); }};
+    if(S.role==='guide') return {threads:'guide_chat_threads', msgs:function(id){ return id===OFF?rpc('guide_official_messages'):rpc('guide_chat_messages',{p_member:id}); }, send:function(id,b){ return id===OFF?rpc('guide_send_official',{p_body:b}):rpc('guide_send_chat',{p_member:id,p_body:b}); }};
     return {threads:'my_chat_threads', msgs:function(id){ return id===OFF?rpc('my_official_messages'):rpc('my_chat_messages',{p_guide:id}); }, send:function(id,b){ return id===OFF?rpc('send_my_official',{p_body:b}):rpc('send_my_chat',{p_guide:id,p_body:b}); }}; }
   function stop(){ if(S.timer){ clearInterval(S.timer); S.timer=null; } }
   function onKey(e){ if(e.key==='Escape'){ if(closeSheet()) return; if(S.view==='thread' && !S.direct) list(); else close(); } }
@@ -119,39 +127,39 @@
     return '<div class="ch-h">'+(back?'<button type="button" class="ch-back" data-ch-back>‹ 返回</button>':'<span style="width:6px"></span>')+
       (info?'<button type="button" class="ch-t" data-ch-info>'+t+'</button>':'<div class="ch-t">'+t+'</div>')+
       '<button type="button" class="ch-x" data-ch-x aria-label="關閉">×</button></div>'; }
-  function avatar(x){ var nm=x.official?'彩':S.role!=='member'?(x.name||'會員'):(x.guide_name||'引路人'), ini=Array.from(String(nm).trim()||'?')[0];
-    var img=S.role!=='member'||x.official||!window.SUPA?'':'<img alt="" loading="lazy" src="'+esc(window.SUPA.url+'/storage/v1/object/public/guide-photos/'+encodeURIComponent(x.guide_id)+'.jpg')+'" onerror="this.remove()">';
+  function avatar(x){ var pg=peerG()&&!x.name, nm=x.official?'彩':pg?(x.guide_name||'引路人'):(x.name||'會員'), ini=Array.from(String(nm).trim()||'?')[0];
+    var img=!pg||x.official||!window.SUPA?'':'<img alt="" loading="lazy" src="'+esc(window.SUPA.url+'/storage/v1/object/public/guide-photos/'+encodeURIComponent(x.guide_id)+'.jpg')+'" onerror="this.remove()">';
     return '<span class="ch-av"><span>'+esc(ini)+img+'</span></span>'; }
   // 對話清單
   // 清單裡的一列
-  function row(x){ var g=S.role!=='member', id=g?x.member_uid:x.guide_id, nm=x.official?OFFN:g?(x.name||'會員'):(x.guide_name||'引路人'), un=Number(x.unread)||0;
+  function row(x){ var pg=peerG(), id=x.official?OFF:pg?x.guide_id:x.member_uid, nm=x.official?OFFN:pg?(x.guide_name||'引路人'):(x.name||'會員'), un=Number(x.unread)||0, g=!pg;
     var pv=x.last_body?((x.last_sender===meS()?'你：':'')+x.last_body):(x.official?'有任何問題，都可以直接問我們':'還沒有訊息，點進去打個招呼');
     return '<button type="button" class="ch-row'+(un?' unread':'')+(x.official?' off':'')+'" data-ch-open="'+esc(id)+'" data-ch-name="'+esc(nm)+'"'+(g&&x.customer_id?' data-ch-cid="'+esc(x.customer_id)+'"':'')+'>'+avatar(x)+
       '<span class="ch-m"><b><span class="ch-nm">'+(x.official?'彩之語<em>官方</em>':esc(nm))+'</span><small>'+esc(when(x.last_at))+'</small></b><span>'+esc(pv)+'</span></span>'+(un?'<span class="ch-n">'+(un>99?'99+':un)+'</span>':'')+'</button>'; }
   // 對話清單
   function list(){
     stop(); S.view='list'; S.direct=false;
-    box.innerHTML=head('私訊',S.role==='guide'?'客人傳來的訊息':S.role==='admin'?'會員傳給官方的訊息':'官方客服・你預約過的引路人',false)+swHtml()+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
+    box.innerHTML=head('私訊',S.role==='guide'?'官方客服・客人傳來的訊息':S.role==='admin'?'會員傳給官方的訊息':S.role==='admin_g'?'跟引路人的對話':'官方客服・你預約過的引路人',false)+swHtml()+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
     drawSw();
-    var load=function(){ if(S.isG && S.role!=='admin') unreads();
+    var load=function(){ if(tabs()) unreads();
       var P=rpc(api().threads);
       if(S.role==='guide') P=P.then(function(L){ return !Array.isArray(L)||!L.length?L:gcust().then(function(cs){   // 引路人：用自己取的稱呼
           L.forEach(function(x){ var c=findCust(cs,x.customer_id,x.name); if(c){ x.customer_id=c.id; x.name=custName(c); } }); return L; },function(){ return L; }); });
       if(S.role==='admin') P=P.then(function(L){ (Array.isArray(L)?L:[]).forEach(function(x){ var c=window.rwAdminCust?window.rwAdminCust(x.member_uid,x.customer_id):null;   // 後台：用後台取的稱呼
           if(c){ x.customer_id=c.id; x.name=String(c.admin_alias||'').trim()||String(c.name||'').trim()||x.name; } if(!x.name) x.name=x.email||'會員'; }); return L; });
-      var O=S.role==='member'?rpc('my_official_chat').catch(function(){ return null; }):null;
+      var O=S.role==='member'?rpc('my_official_chat').catch(function(){ return null; }):S.role==='guide'?rpc('guide_official_chat').catch(function(){ return null; }):null;
       Promise.all([P,O]).then(function(r){ if(S.view!=='list') return; var L=Array.isArray(r[0])?r[0]:[], b=box.querySelector('.ch-body');
-        if(S.role==='member'){ var o=r[1]||{};   // 官方固定在最上面
-          L=[{official:true,guide_id:OFF,last_body:o.last_body,last_sender:o.last_sender,last_at:o.last_at,unread:o.unread}].concat(L); }
-        if(!L.length){ b.innerHTML='<div class="ch-empty">'+(S.role==='guide'?'客人預約你以後，就可以在這裡私訊你。':'會員傳訊息給官方以後，會出現在這裡。<br>也可以在「客戶管理」打開會員，按「💬 私訊」主動傳給他。')+'</div>'; return; }
-        b.innerHTML='<div class="ch-list">'+L.map(row).join('')+'</div>'+(S.role==='member'&&L.length===1?'<div class="ch-pin">預約過引路人以後，也可以在這裡私訊他。<br><a href="booking.html#pick">去預約引路人 ›</a></div>':'');
+        if(S.role==='member'||S.role==='guide'){ var o=r[1]||{};   // 官方固定在最上面
+          L=[{official:true,last_body:o.last_body,last_sender:o.last_sender,last_at:o.last_at,unread:o.unread}].concat(L); }
+        if(!L.length){ b.innerHTML='<div class="ch-empty">'+(S.role==='admin_g'?'還沒有引路人。':'會員傳訊息給官方以後，會出現在這裡。<br>也可以在「客戶管理」打開會員，按「💬 私訊」主動傳給他。')+'</div>'; return; }
+        b.innerHTML='<div class="ch-list">'+L.map(row).join('')+'</div>'+(L.length===1&&S.role==='member'?'<div class="ch-pin">預約過引路人以後，也可以在這裡私訊他。<br><a href="booking.html#pick">去預約引路人 ›</a></div>':L.length===1&&S.role==='guide'?'<div class="ch-pin">客人預約你以後，也可以在這裡私訊你。</div>':'');
       }).catch(function(e){ var b=box.querySelector('.ch-body'); if(b && S.view==='list') b.innerHTML='<div class="ch-empty">'+esc(e.message)+'</div>'; }); };
     load(); S.timer=setInterval(load,15000);
   }
   function drawMsgs(L,keepPos){
     var w=box.querySelector('.ch-body'); if(!w) return;
     var nearBottom=w.scrollHeight-w.scrollTop-w.clientHeight<80, h='', day='', me=meS();
-    if(!L.length) h='<div class="ch-empty">'+(S.role==='guide'?'還沒有訊息，可以先跟客人打聲招呼。':S.role==='admin'?'還沒有訊息，可以先跟會員打聲招呼。':isOff()?'預約、付款、改期、帳號…<br>有任何問題都可以直接問，<br>我們看到會盡快回覆你。':'有想問的都可以問，<br>引路人看到會回覆你。')+'</div>';
+    if(!L.length) h='<div class="ch-empty">'+(S.role==='guide'&&!isOff()?'還沒有訊息，可以先跟客人打聲招呼。':S.role==='admin'?'還沒有訊息，可以先跟會員打聲招呼。':S.role==='admin_g'?'還沒有訊息，可以先跟引路人打聲招呼。':isOff()&&S.role==='guide'?'排班、方案、客人、帳務…<br>有任何問題都可以直接問，<br>我們看到會盡快回覆你。':isOff()?'預約、付款、改期、帳號…<br>有任何問題都可以直接問，<br>我們看到會盡快回覆你。':'有想問的都可以問，<br>引路人看到會回覆你。')+'</div>';
     L.forEach(function(m){ var d=dayLabel(m.created_at); if(d!==day){ day=d; h+='<div class="ch-day">'+esc(d)+'</div>'; }
       var c=m.sender===me?'me':'them'; h+='<div class="ch-b '+c+'">'+esc(m.body)+'</div><div class="ch-tm '+c+'">'+hm(m.created_at)+'</div>'; });
     w.innerHTML='<div class="ch-msgs">'+h+'</div>';
@@ -244,7 +252,7 @@
   function offInfo(){
     var b=sheet(OFFN);
     b.innerHTML='<div class="ch-pf">'+avatar({official:true})+'<div><div class="ch-pf-n">彩之語 Rainbow Whisper</div><div class="ch-pf-s">官方客服</div></div></div>'+
-      '<div class="ch-intro">預約、付款、改期、帳號、想找適合的引路人…有任何問題，都可以直接在這裡問我們，看到會盡快回覆你。</div>'+
+      '<div class="ch-intro">'+(S.role==='guide'?'排班、方案、客人、帳務、後台操作…有任何問題，都可以直接在這裡問我們，看到會盡快回覆你。':'預約、付款、改期、帳號、想找適合的引路人…有任何問題，都可以直接在這裡問我們，看到會盡快回覆你。')+'</div>'+
       '<a class="ch-btn2" href="'+LINE+'" target="_blank" rel="noopener">也可以加官方 LINE ›</a>';
   }
   // 後台：會員資料（admin.html 給的 rwAdminCust），可以直接打開客戶管理那一位
@@ -259,11 +267,21 @@
       (String(c.notes||'').trim()?'<div class="ch-lab">後台備註</div><div class="ch-intro">'+esc(c.notes)+'</div>':'')+
       '<button type="button" class="ch-btn2" data-ch-cust="'+esc(c.id)+'">打開客戶資料 ›</button>';
   }
+  // 後台：引路人資料（admin.html 給的 rwAdminGuide），可以直接打開引路人管理那一位
+  function adminGuideInfo(){
+    var b=sheet('引路人資料'), g=window.rwAdminGuide?window.rwAdminGuide(S.id):null;
+    if(!g){ b.innerHTML='<div class="ch-empty">找不到這位引路人的資料。</div>'; return; }
+    var kv=function(k,v){ return v?'<div class="ch-kv"><span>'+k+'</span><span>'+v+'</span></div>':''; };
+    b.innerHTML='<div class="ch-pf">'+avatar({guide_id:S.id,guide_name:g.name})+'<div style="min-width:0"><div class="ch-pf-n">'+esc(g.name||'引路人')+'</div><div class="ch-pf-s">'+esc(g.state||'')+'</div></div></div>'+
+      kv('信箱',esc(g.email||''))+kv('電話',esc(g.phone||''))+kv('地區',esc([g.region,g.service_mode].filter(Boolean).join('・')))+kv('預約',(g.n||0)+' 筆・'+money(g.amt))+
+      (g.portal?'':'<div class="ch-saved" style="color:#B5713F;margin-top:10px">還沒開通引路人後台：要開通後，他登入才看得到你的訊息。</div>')+
+      '<button type="button" class="ch-btn2" data-ch-guide="'+esc(S.id)+'">打開引路人資料 ›</button>';
+  }
   // 跟一個人的對話
   function thread(id,name,direct,cid){
     stop(); S.view='thread'; S.id=id; S.name=name||''; S.n=-1; S.direct=!!direct; S.cid=cid||'';
     if(isOff()) S.name=OFFN;
-    box.innerHTML=head(S.name||(S.role==='member'?'引路人':'會員'),S.role==='guide'?'客人・看資料 ›':S.role==='admin'?'會員・看資料 ›':isOff()?'官方客服・看說明 ›':'引路人・看介紹 ›',!direct,true)+
+    box.innerHTML=head(S.name||(peerG()?'引路人':'會員'),isOff()?'官方客服・看說明 ›':S.role==='guide'?'客人・看資料 ›':S.role==='admin'?'會員・看資料 ›':S.role==='admin_g'?'引路人・看資料 ›':'引路人・看介紹 ›',!direct,true)+
       '<div class="ch-body"><div class="ch-empty">載入中…</div></div><div class="ch-err" data-ch-err></div>'+
       '<form class="ch-in" data-ch-form><textarea rows="1" maxlength="1000" placeholder="輸入訊息…" aria-label="輸入訊息" data-ch-text></textarea><button type="submit" class="ch-send" data-ch-send disabled>傳送</button></form>';
     var ta=box.querySelector('[data-ch-text]'), sb=box.querySelector('[data-ch-send]'), er=box.querySelector('[data-ch-err]');
@@ -279,23 +297,29 @@
     load(true); S.timer=setInterval(function(){ load(false); },6000);
     setTimeout(function(){ if(window.matchMedia('(min-width:700px)').matches) ta.focus(); },60);
   }
-  // opt：{role:'member'|'guide'|'admin', id:'對方 id'（會員跟官方聊＝'official'）, name:'對方名字', cid:'客戶 id'}
+  // opt：{role:'member'|'guide'|'admin'|'admin_g', id:'對方 id'（跟官方聊＝'official'）, name:'對方名字', cid:'客戶 id', auto:後台自動選分頁}
   function open(opt){
-    opt=opt||{}; css(); S.gc=null; S.role=opt.role==='guide'?'guide':opt.role==='admin'?'admin':'member';
+    opt=opt||{}; css(); S.gc=null; S.role=['guide','admin','admin_g'].indexOf(opt.role)>=0?opt.role:'member';
     if(!tok()){ location.href='account.html?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search+'#chat'); return; }
     if(!mask){ mask=document.createElement('div'); mask.className='ch-mask'; mask.hidden=true; mask.setAttribute('role','dialog'); mask.setAttribute('aria-modal','true'); mask.setAttribute('aria-label','私訊');
       box=document.createElement('div'); box.className='ch-box'; mask.appendChild(box); document.body.appendChild(mask);
       mask.addEventListener('click',function(e){ if(e.target===mask || e.target.closest('[data-ch-x]')){ close(); return; }
         if(e.target.closest('[data-ch-back]')){ list(); return; }
-        var rb=e.target.closest('[data-ch-role]'); if(rb){ var ro=rb.getAttribute('data-ch-role'); if(ro!==S.role){ S.role=ro; try{ sessionStorage.setItem('rw_chat_role',ro); }catch(_){} list(); } return; }   // 切換會員／引路人
+        var rb=e.target.closest('[data-ch-role]'); if(rb){ var ro=rb.getAttribute('data-ch-role'); if(ro!==S.role){ S.role=ro; try{ sessionStorage.setItem(isAdm()?'rw_achat_role':'rw_chat_role',ro); }catch(_){} list(); } return; }   // 切換會員／引路人
         if(e.target.closest('[data-ch-shx]') || (e.target.classList && e.target.classList.contains('ch-sm'))){ closeSheet(); return; }
-        if(e.target.closest('[data-ch-info]')){ if(S.role==='guide') custInfo(); else if(S.role==='admin') adminInfo(); else if(isOff()) offInfo(); else guideInfo(S.id,S.name); return; }
+        if(e.target.closest('[data-ch-info]')){ if(isOff()) offInfo(); else if(S.role==='guide') custInfo(); else if(S.role==='admin') adminInfo(); else if(S.role==='admin_g') adminGuideInfo(); else guideInfo(S.id,S.name); return; }
+        var gu=e.target.closest('[data-ch-guide]'); if(gu){ close(); if(window.rwAdminOpenGuide) window.rwAdminOpenGuide(gu.getAttribute('data-ch-guide')); return; }   // 後台：打開引路人管理那一位
         var cu=e.target.closest('[data-ch-cust]'); if(cu){ close(); if(window.rwAdminOpenCust) window.rwAdminOpenCust(cu.getAttribute('data-ch-cust')); return; }   // 後台：打開客戶管理那一位
         var pf=e.target.closest('[data-ch-prof]'); if(pf){ close(); var u=new URL(pf.href,location.href); if(u.pathname===location.pathname && u.search===location.search){ e.preventDefault(); window.scrollTo(0,0); } return; }   // 已經在這位的介紹頁：關掉私訊就好
         var r=e.target.closest('[data-ch-open]'); if(r) thread(r.getAttribute('data-ch-open'),r.getAttribute('data-ch-name'),false,r.getAttribute('data-ch-cid')||''); }); }
     mask.hidden=false; document.body.style.overflow='hidden'; document.addEventListener('keydown',onKey);
     var auto=!opt.role;   // 從右上角 💬 打開：引路人帳號自動選有新訊息的那邊
-    if(!opt.id && S.role==='admin'){ list(); return; }   // 後台
+    if(!opt.id && isAdm()){   // 後台：從右上角 💬 打開（auto）就選有新訊息的那邊
+      if(!opt.auto) return list();
+      stop(); S.view='list'; box.innerHTML=head('私訊','',false)+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
+      unreads().then(function(u){ if(mask.hidden) return; var last=''; try{ last=sessionStorage.getItem('rw_achat_role')||''; }catch(e){}
+        S.role=(u.ag>0&&!u.am)?'admin_g':(u.am>0&&!u.ag)?'admin':(last==='admin'||last==='admin_g')?last:'admin'; list(); });
+      return; }
     if(!opt.id){ stop(); S.view='list'; box.innerHTML=head('私訊','',false)+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
       guideCheck().then(function(g){ if(mask.hidden) return;
         if(!g){ S.role='member'; return list(); }
@@ -304,8 +328,8 @@
             S.role=(u.g>0&&!u.m)?'guide':(u.m>0&&!u.g)?'member':(last==='member'||last==='guide')?last:'guide'; }
           list(); }); }).catch(function(){ if(!mask.hidden) list(); });
       return; }
-    if(S.role!=='admin') guideCheck();
-    if(opt.id){ thread(opt.id,opt.name||'',false,opt.cid||''); if(!opt.name && !isOff()){ rpc(api().threads).then(function(L){ (L||[]).forEach(function(x){ var id=S.role==='member'?x.guide_id:x.member_uid; if(id===S.id && S.view==='thread'){ S.name=S.role==='member'?x.guide_name:x.name; var t=box.querySelector('.ch-t'); if(t && S.name) t.firstChild.nodeValue=S.name; } }); }).catch(function(){}); } }
+    if(!isAdm()) guideCheck();
+    if(opt.id){ thread(opt.id,opt.name||'',false,opt.cid||''); if(!opt.name && !isOff()){ rpc(api().threads).then(function(L){ (L||[]).forEach(function(x){ var id=peerG()?x.guide_id:x.member_uid; if(id===S.id && S.view==='thread'){ S.name=peerG()?x.guide_name:x.name; var t=box.querySelector('.ch-t'); if(t && S.name) t.firstChild.nodeValue=S.name; } }); }).catch(function(){}); } }
   }
   window.RWChat={open:open, close:close};
 })();
