@@ -878,6 +878,7 @@
 <script src="cal-ui.js?v=20261119"></script>
 <script src="slot-ui.js?v=20261126"></script>
 <script src="course-ui.js?v=20261125"></script>
+<script src="cat-ui.js?v=20261212a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 var db = supabase.createClient(window.SUPA.url, window.SUPA.key);
@@ -1267,6 +1268,7 @@ function guideCard(g){
       '<span class="grs'+(pend?' warn':'')+'">'+(pend?pend+' 個方案待審':st.n?'預約 '+st.n:'')+'</span>'+guideBadge(g)+'<button type="button" class="g-editbtn" data-gedit aria-label="編輯引路人資料" title="編輯資料"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 5.3 15.6 15.8 5.1a1.8 1.8 0 0 1 2.6 0l.5.5a1.8 1.8 0 0 1 0 2.6L8.4 18.7z"/><path d="M13.8 7.1l3.1 3.1"/></svg></button><span class="ggo">›</span></div>'+
     '<div class="cbody">'+
     '<div class="cd-meta"><span>'+(jd?jd+' 加入・':'')+(g.portal_enabled?'已開通引路人後台':'還沒開通引路人後台')+'</span><button type="button" class="gp-rm" data-gp-del hidden>移除大頭照</button><span class="gp-msg" data-gp-msg></span><button type="button" class="a-chat" data-gchat>💬 私訊</button></div>'+
+    fold('cat','分類',esc((g.services||[]).join('、')||'還沒選'),guideCatsHtml(g))+
     fold('pay','交易結算',st.n?'有效 '+st.n+' 筆・'+money(st.amt):'還沒有交易',guideSettleHtml(g))+
     '<div class="gloc-box">'+
       '<button type="button" class="gloc-tog cd-tog" data-gloc-tog aria-expanded="false">服務地點（實體）<span data-gloc-hint>點開 ▾</span></button>'+
@@ -1307,7 +1309,6 @@ function guideCard(g){
       fr('電話','<input class="in" data-f="phone" value="'+esc(g.phone)+'" placeholder="09__ ___ ___">')+
       fr('信箱','<input class="in" data-f="email" value="'+esc(g.email)+'" placeholder="you@mail.com">')+
       fr('服務方式','<input class="in" data-f="service_mode" value="'+esc(g.service_mode)+'" placeholder="線上／實體">')+
-      fr('服務項目','<input class="in" data-f="services" value="'+esc((g.services||[]).join(', '))+'" placeholder="例：塔羅, 占星, 八字">')+
       fr('粉絲專頁','<input class="in" data-f="fanpage" value="'+esc(g.fanpage)+'" placeholder="FB／IG 連結">')+
       fr('視訊軟體','<select class="in" data-f="video_app"><option value="">不提供線上</option>'+['Google Meet','Zoom'].map(function(x){ return '<option'+(g.video_app===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select>')+
       fr('視訊連結','<input class="in" data-f="video_link" value="'+esc(g.video_link)+'" placeholder="https://meet.google.com/…（不公開）">')+
@@ -1576,9 +1577,24 @@ function bindGuideRolesCaps(el,id){
     });
   });
 }
+/* ===== 引路人分類（存在 guides.services；畫面在 cat-ui.js，跟引路人後台同一個）：下拉選分類、清單沒有的選「其他」自己填 =====
+   勾了就顯示在引路人介紹頁；首頁、預約頁的分類篩選也用這份，所以盡量從清單選，名字才會一致 */
+function otherGuideCats(){ var L=[]; GUIDES.forEach(function(g){ (g.services||[]).forEach(function(c){ c=String(c||'').trim(); if(c && L.indexOf(c)<0) L.push(c); }); }); return L; }
+function guideCatsHtml(g){
+  return '<div class="gx-box"><div class="gx-l">這位引路人的分類 <span>（會顯示在引路人介紹；首頁、預約頁點分類也會找到他）</span></div><div data-gcats></div></div>';
+}
+function bindGuideCats(el,id){
+  var host=el.querySelector('[data-gcats]'); if(!host || !window.RWCats) return; var g=guideById(id)||{};
+  RWCats.mount(host,{value:g.services||[], extra:otherGuideCats(),
+    save:async function(list){ var r=await db.from('guides').update({services:list}).eq('id',id); if(r.error) throw new Error('存檔失敗'); },
+    after:function(list){ var gg=guideById(id); if(gg) gg.services=list;
+      var b=el.querySelector('[data-gtog="cat"]'), box=el.querySelector('[data-gtog-box="cat"]'), sp=b&&b.querySelector('span'); if(sp) sp.textContent=(list.join('、')||'還沒選')+'・'+(box&&box.hidden?'點開 ▾':'收起 ▴'); }
+  });
+}
 function bindGuides(){
   document.querySelectorAll('#glist .cust').forEach(function(el){
     var id=el.getAttribute('data-id');
+    bindGuideCats(el,id);
     var gcb=el.querySelector('[data-gchat]');   // 官方私訊這位引路人
     if(gcb) gcb.onclick=function(e){ e.stopPropagation(); var g=guideById(id); openAChat({role:'admin_g', id:id, name:(g&&g.name)||'引路人'}); };
     bindGuidePlans(el);
@@ -2689,6 +2705,6 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261207e"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
+<script src="nav.js?v=20261212a"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
 </body>
 </html>

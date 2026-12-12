@@ -301,11 +301,6 @@
   .gp-min{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--soft);margin-top:4px}
   .gp-min select{font:inherit;font-size:12.5px;color:var(--ink);background:#fff;border:1.5px solid #EFE3CE;border-radius:8px;padding:2px 4px}
   .grm-btn{flex:none;font:inherit;font-size:13px;color:var(--brush);background:#fff;border:1.5px solid #E6D7BF;border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer}
-  .gc-card .grow-top{align-items:center}.gc-card .grow-name{font-size:17px;font-weight:600}
-  .gc-kvs{margin-top:8px;border-top:1px solid #F1E7D6}
-  .gc-kvs>div{display:flex;gap:12px;font-size:13.5px;padding:7px 0;border-bottom:1px solid #F1E7D6}
-  .gc-kvs>div span:first-child{flex:none;width:34px;color:var(--soft);font-size:12.5px}
-  .gc-kvs>div span:last-child{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere}
   .grm-opt{display:flex;gap:9px;align-items:flex-start;background:#fff;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 11px;margin-top:7px;cursor:pointer;text-align:left}
   .grm-opt.on{border-color:#C9A7DE;background:#FBF7FE}.grm-opt input{margin-top:5px}.grm-opt b{font-size:13.5px;color:var(--brush)}.grm-opt div{font-size:12px;color:var(--soft)}
   .grm-opt.off{opacity:.5;cursor:default}
@@ -374,7 +369,6 @@
   /* 客戶明細打開時：外框改成柔和的卡片（不要硬邊框、圓一點、淡淡的陰影） */
   #g-members.gx-mode{border-color:transparent;border-radius:22px;padding:10px 18px 18px;background:#FFFDF8;box-shadow:0 1px 0 rgba(231,217,195,.7),0 12px 32px -18px rgba(120,90,60,.38)}
   #g-members.gx-mode .gx.open{border-top:0}
-  #g-members.gx-mode .gc-kvs{border-top-color:#F3EBDD}#g-members.gx-mode .gc-kvs>div{border-bottom-color:#F3EBDD}
   #g-members.gx-mode .pkc.cmp{border-color:#F0E6D6;background:#FFFCF6}
   .g-search{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#F1E9DC;border:0;border-radius:12px;min-height:40px;padding:8px 14px;margin:0 0 10px;outline:none}
   .g-search::placeholder{color:#8F7A5E}
@@ -385,7 +379,6 @@
   .gc-dt{flex:none;width:118px;color:var(--brush);font-weight:500}
   .gc-sv{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere}
   .gc-am{flex:none;color:var(--ink)}
-  .gc-note-l{font-size:12px;color:var(--soft);margin:10px 0 5px}
   .gc-nm{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
   .gc-edit{border:0;background:none;color:#B49AC8;font-size:15px;line-height:1;padding:4px 6px;margin:-4px 0;border-radius:8px;cursor:pointer}
   .gc-edit:hover{background:#F4ECF9}
@@ -394,6 +387,33 @@
   .gc-note{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;line-height:1.6;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:10px;padding:8px 10px;min-height:56px;resize:vertical;outline:none}
   .gc-note:focus{border-color:#C9A7DE;background:#fff}
   .gc-saved{font-size:11.5px;min-height:1.1em;margin-top:3px;text-align:right}
+  /* 客戶明細：跟總後台「客戶明細」同一個版面 */
+  .gcd-head{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
+  .gcd-av{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;background:#E7EEF4;color:#5A7A94}
+  .gcd-av.m{background:#D8ECDF;color:#3F7A5E}
+  .gcd-main{flex:1;min-width:0}
+  .gcd-main .gc-nm{gap:2px;font-size:14.5px;color:var(--brush)}
+  .gcd-main .grow-name{font-size:14.5px;font-weight:600;color:var(--brush)}
+  .gcd-s{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;overflow-wrap:anywhere}
+  .gcd-meta{font-size:12px;color:var(--soft);line-height:1.6;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap}
+  .gcd-chat{font:inherit;font-size:13px;font-weight:600;color:var(--brush);background:#fff;border:1.5px solid #E6D7BF;border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer;white-space:nowrap}
+  .gcd-chat:active,.gcd-head .grm-btn:active{opacity:.7}
+  .gcd-head .grm-btn{align-self:flex-start;margin-top:2px}
+  .gcd-stats{display:flex;gap:6px;margin:8px 0 2px}
+  .gcd-stats div{flex:1;background:#F4EAD4;border-radius:10px;padding:5px 6px;text-align:center}
+  .gcd-stats small{display:block;font-size:10.5px;color:var(--soft)}
+  .gcd-stats b{font-size:14px;color:var(--brush);font-variant-numeric:tabular-nums}
+  .gc-card .gc-tog{margin-top:10px}.gc-tog.off{cursor:default}
+  .gc-pkgs{margin-top:8px}.gc-pkgs[hidden]{display:none}
+  .gcd-fields{margin-top:6px}
+  .gcd-fr{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #EFE3CE}
+  .gcd-fr>span:first-child{flex:none;width:52px;font-size:12.5px;color:var(--soft)}
+  .gcd-v{flex:1;min-width:0;font-size:13.5px;color:var(--ink);line-height:1.5;padding:5px 0;overflow-wrap:anywhere}
+  .gcd-v.none{color:#B5A88E}
+  .gcd-fr.top{align-items:flex-start}.gcd-fr.top>span:first-child{padding-top:7px}
+  .gcd-fr .gc-note{flex:1;min-width:0;width:auto;font-size:13.5px;padding:5px 9px;min-height:48px;border-radius:9px}
+  .gcd-foot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px;font-size:11.5px;color:var(--soft)}
+  .gcd-foot .gc-saved{margin:0;flex:none}
   .cal-open span{font-size:12px;color:#3F7A5E;background:#E4F2E7;border-radius:999px;padding:3px 10px}
   .gmenu{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;margin-top:6px}
   .gmenu button{font:inherit;display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 16px;cursor:pointer;text-align:left;color:var(--ink)}
@@ -434,7 +454,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261207e"></script>
+<script src="nav.js?v=20261212a"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -569,6 +589,10 @@
       <div style="font-size:12.5px;color:var(--soft);margin:16px 0 6px">我是哪種角色？（測驗會用這個幫客人配對，最多選 2 個）</div>
       <div id="gi-roles"></div><div id="gi-rmsg" style="font-size:12px;min-height:1.2em"></div>
     </div>
+    <div id="gi-cats-wrap" style="display:none">
+      <div style="font-size:12.5px;color:var(--soft);margin:16px 0 6px">我的分類（顯示在你的引路人頁；客人在首頁、預約頁點分類也會找到你）</div>
+      <div id="gi-cats"></div>
+    </div>
   </div>
 
   <div class="gsec-lab">我的開放時間</div>
@@ -578,8 +602,9 @@
   <div class="gbox" style="padding:14px 16px">
     <div id="g-plans" style="display:flex;flex-direction:column;gap:8px"></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-      <input id="g-plan-label" placeholder="方案名稱（含項目，例：塔羅 1 小時）" style="flex:1;min-width:150px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 13px;outline:none">
+      <select id="g-plan-item" aria-label="方案項目" style="flex:1;min-width:150px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 10px;outline:none"><option value="">選項目</option></select>
       <input id="g-plan-price" type="number" min="0" placeholder="價格" style="width:90px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 13px;outline:none">
+      <div id="g-plan-otherrow" style="display:none;flex-basis:100%"><input id="g-plan-label" maxlength="20" placeholder="輸入項目名稱，例：頌缽" aria-label="其他項目名稱" style="width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 13px;outline:none"></div>
       <select id="g-plan-qty" style="width:72px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 8px;outline:none"></select>
       <select id="g-plan-unit" style="width:94px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 8px;outline:none">
         <option value="小時">小時</option>
@@ -639,6 +664,7 @@
 <script src="slot-ui.js?v=20261126"></script>
 <script src="add-cal.js?v=20261126"></script>
 <script src="course-ui.js?v=20261125"></script>
+<script src="cat-ui.js?v=20261212a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
@@ -866,7 +892,7 @@ function drawCalDetail(idx){
 })();
 // 引路人後台：條列選單 → 點進單一頁（不用下拉）
 var GMENU=[
-  {t:'我的介紹',sub:'大頭照與自我介紹',ic:'🙂',bg:'#EAD9F2'},
+  {t:'我的介紹',sub:'大頭照、自我介紹、分類',ic:'🙂',bg:'#EAD9F2'},
   {t:'我的行程',sub:'看哪天有預約、還有哪些時段開放',ic:'📅',bg:'#FBE7CC'},
   {t:'我的開放時間',sub:'排客人可以預約的時段',ic:'🕒',bg:'#E4F2E7'},
   {t:'我的方案',sub:'服務方案與價格（送官方審核）',ic:'🏷️',bg:'#DCEAF2'},
@@ -1018,7 +1044,7 @@ function openGuideCustomer(contact,name){
     var box=$('#g-members'); var rows=box?Array.prototype.slice.call(box.querySelectorAll('.gx')):[];
     var c=String(contact||'').toLowerCase().trim(), n=String(name||'').toLowerCase().trim();
     var row=rows.filter(function(r){ var s=r.getAttribute('data-search')||''; return c && s.indexOf(c)>=0; })[0] || rows.filter(function(r){ var s=(r.getAttribute('data-search')||'')+' '+r.textContent.toLowerCase(); return n && s.indexOf(n)>=0; })[0];
-    if(row){ var b=row.querySelector('.gx-sum'); if(b) b.click(); var t=row.querySelector('.gc-tog'); if(t) gcTog(t,true); return; }
+    if(row){ var b=row.querySelector('.gx-sum'); if(b) b.click(); var t=row.querySelector('.gc-tog:not(.off):not([data-pktog])'); if(t) gcTog(t,true); return; }
     if(++tries<20) setTimeout(find,150);
   })();
 }
@@ -1077,9 +1103,25 @@ function applyGuideSearch(id){
     if(box && window.MutationObserver) new MutationObserver(function(){ if(inp.value) applyGuideSearch(id); }).observe(box,{childList:true});
   });
 })();
+// 客人有會員帳號（私訊名單裡有他）→ 可以私訊；先用編號對，對不到再用名字（同名只有一位才算）
+function gcUid(m,TH){ var x=(TH||[]).filter(function(t){ return t.customer_id && t.customer_id===m.id; })[0];
+  if(!x){ var nm=String(m.name||'').trim(), hit=(TH||[]).filter(function(t){ return nm && String(t.name||'').trim()===nm; }); if(hit.length===1) x=hit[0]; }
+  return (x&&x.member_uid)||''; }
+function gcSet(card,k,v){ (GCUST||[]).forEach(function(m){ if(m.id===card.getAttribute('data-cid')) m[k]=v; }); }
+function gcAv(card,nm){ var av=card.querySelector('.gcd-av'); if(av) av.textContent=Array.from(String(nm||'客').trim()||'客')[0]; }
+// 明細上面那行小字：第一次預約・下次（沒有下次就寫上次）
+function gcMeta(m){
+  var now=new Date(), p2=function(n){ return String(n).padStart(2,'0'); }, nw=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+'T'+p2(now.getHours())+':'+p2(now.getMinutes());
+  var os=(m.orders||[]).filter(function(o){ return o.appointment_at && o.status!=='已取消' && o.status!=='已退費'; }).sort(function(a,b){ return String(a.appointment_at).localeCompare(String(b.appointment_at)); });
+  if(!os.length) return '還沒有預約時間';
+  var md=function(o,t){ var p=wpart(o.appointment_at); return p?p.mo+'/'+p.d+(t?' '+p2(p.h)+':'+p2(p.mi):''):''; };
+  var nx=os.filter(function(o){ return o.status==='已預約' && String(o.appointment_at).slice(0,16)>nw; })[0];
+  var ls=os.filter(function(o){ return String(o.appointment_at).slice(0,16)<=nw; }).pop();
+  var a=['第一次 '+md(os[0])]; if(nx) a.push('下次 '+md(nx,1)); else if(ls && ls!==os[0]) a.push('上次 '+md(ls));
+  return a.join('・'); }
 async function loadGuideCustomers(){
   var mx=$('#g-members'); if(!mx) return;
-  var r; try{ r=await db.rpc('my_guide_customers'); }catch(e){ return; }
+  var r, TH=[]; try{ var rr=await Promise.all([db.rpc('my_guide_customers'), db.rpc('guide_chat_threads').catch(function(){ return null; })]); r=rr[0]; if(rr[1] && !rr[1].error && Array.isArray(rr[1].data)) TH=rr[1].data; }catch(e){ return; }
   if(!r || r.error || !Array.isArray(r.data)) return;
   var cs=r.data; GCUST=cs;
   if(!cs.length){ mx.innerHTML='<p class="gempty">還沒有預約你的客戶。</p>'; return; }
@@ -1096,19 +1138,32 @@ async function loadGuideCustomers(){
         +'<span class="nb-s" style="color:var(--ink)">'+escA(pl)+(buy?'<span style="color:var(--soft)">｜套裝課程</span>':sp.place?'<span style="color:var(--soft)">｜'+escA(sp.place.replace(/（實體）$/,''))+'</span>':'')+'</span>'
         +'<span class="nb-a">'+(o.amount===0&&!buy?'1 堂':money(o.amount))+'</span><span class="cal-st '+stc(o.status)+'">'+escA(o.status||'')+'</span></button>';
     }).join('');
-    var lastO=(m.orders||[])[0], recHint=(m.orders||[]).length+' 筆・合計 '+money(m.spend);
     // 列表一行：姓名｜信箱（點進去才看次數、金額、課程、消費紀錄）
     var mail=[m.contact,m.email].filter(function(v){ return /@/.test(String(v||'')); })[0]||'';
     var sum='<span class="gx-main"><b><span class="gc-dname">'+gcName(m.alias,m.name)+'</span></b><small>'+(mail?escA(mail):'<span style="color:#B5A88E">沒有留信箱</span>')+'</small></span><span class="gx-go">›</span>';
+    // 明細：跟總後台「客戶明細」同一個版面（頭像＋名字＋信箱 → 日期＋按鈕 → 三格數字 → 消費紀錄／套裝課程 → 資料列）
+    var uid=gcUid(m,TH), ini=Array.from(String(m.alias||m.name||'客').trim()||'客')[0];
+    var fr=function(k,v,top){ return '<div class="gcd-fr'+(top?' top':'')+'"><span>'+k+'</span>'+v+'</div>'; };
+    var val=function(v){ return v?'<span class="gcd-v">'+escA(v)+'</span>':'<span class="gcd-v none">—</span>'; };
+    var nOrd=(m.orders||[]).length;
     var det='<div class="gc-card" data-cid="'+escA(m.id)+'">'
-      +'<div class="grow-top"><span class="gc-nm"><span class="grow-name gc-dname">'+gcName(m.alias,m.name)+'</span><button type="button" class="gc-edit" title="修改稱呼（只有你看得到）" aria-label="修改稱呼" data-alias="'+escA(m.alias||'')+'" data-orig="'+escA(m.name||'')+'">✎</button></span>'
-        +'<button type="button" class="grm-btn" data-remind="'+escA(m.id)+'">🔔 提醒客人</button></div>'
-      +'<div class="gc-kvs">'+(m.contact?'<div><span>'+(/@/.test(m.contact)?'信箱':'聯絡')+'</span><span>'+escA(m.contact)+'</span></div>':'')+(m.phone?'<div><span>電話</span><span>'+escA(m.phone)+'</span></div>':'')+(m.area?'<div><span>地區</span><span>'+escA(m.area)+'</span></div>':'')
-        +'<div><span>消費</span><span>'+(m.bookings||0)+' 次・'+money(m.spend)+'</span></div></div>'
-      +'<div class="gc-note-l">我的備註（只有你看得到）</div>'
-      +'<textarea class="gc-note" maxlength="1000" placeholder="例：喜歡溫和陪伴，下次想聊感情…">'+escA(m.note||'')+'</textarea>'
-      +'<div class="gc-saved"></div>'
-      +(orders?'<button type="button" class="gc-tog" aria-expanded="false">消費紀錄 <span data-hint="'+escA(recHint)+'">'+escA(recHint)+'・點開 ▾</span></button><div class="olist gc-olist nb-list" hidden>'+orders+'</div>':'')+'</div>';
+      +'<div class="gcd-head"><span class="gcd-av'+(uid?' m':'')+'">'+escA(ini)+'</span><span class="gcd-main">'
+        +'<span class="gc-nm"><b class="grow-name gc-dname">'+gcName(m.alias,m.name)+'</b><button type="button" class="gc-edit" title="修改稱呼（只有你看得到）" aria-label="修改稱呼" data-alias="'+escA(m.alias||'')+'" data-orig="'+escA(m.name||'')+'">✎</button></span>'
+        +'<span class="gcd-s">'+(mail?escA(mail):m.contact?escA(m.contact):'<span style="color:#B5A88E">沒有留聯絡方式</span>')+'</span></span>'
+        +'<button type="button" class="grm-btn" data-remind="'+escA(m.id)+'">🔔 提醒</button></div>'
+      +'<div class="gcd-meta"><span>'+gcMeta(m)+'</span>'+(uid?'<button type="button" class="gcd-chat" data-gcchat="'+escA(uid)+'">💬 私訊</button>':'')+'</div>'
+      +'<div class="gcd-stats"><div><small>累積消費</small><b>'+money(m.spend)+'</b></div><div><small>預約</small><b>'+(m.bookings||0)+' 筆</b></div><div><small>課程剩</small><b data-pkrem>0 堂</b></div></div>'
+      +(orders?'<button type="button" class="gc-tog" aria-expanded="false">消費紀錄 <span data-hint="'+nOrd+' 筆">'+nOrd+' 筆・點開 ▾</span></button><div class="olist gc-olist nb-list" hidden>'+orders+'</div>'
+        :'<div class="gc-tog off">消費紀錄 <span>還沒有紀錄</span></div>')
+      +'<div class="gc-pkslot"></div>'
+      +'<div class="gcd-fields">'
+        +fr('姓名',val(m.name))
+        +fr(/@/.test(m.contact||'')?'信箱':'聯絡',val(m.contact))
+        +fr('電話',val(m.phone))
+        +fr('地區',val(m.area))
+        +fr('備註','<textarea class="gc-note" maxlength="1000" placeholder="只有你看得到，例：喜歡溫和陪伴…">'+escA(m.note||'')+'</textarea>',true)
+      +'</div>'
+      +'<div class="gcd-foot"><span>備註只有你看得到，打完會自動儲存</span><span class="gc-saved"></span></div></div>';
     return gxRow(sum,det,[m.alias,m.name,m.contact,m.phone,m.area,m.note,(m.orders||[]).map(function(o){ return (o.service||'')+' '+(o.appointment_at?fmtDT(o.appointment_at):''); }).join(' ')].join(' '));
   }).join('');
   bindGx(mx);
@@ -1127,8 +1182,9 @@ async function loadGuideCustomers(){
         if(v===(old||'')){ close(); return; }
         var sv2=card.querySelector('.gc-saved'); sv2.textContent='儲存中…'; sv2.style.color='var(--soft)';
         try{ var x=await db.rpc('set_my_customer_alias',{p_customer_id:card.getAttribute('data-cid'),p_alias:v}); if(x.error) throw new Error(x.error.message);
-          eb.setAttribute('data-alias',v); var nm=gcName(v,orig);
+          eb.setAttribute('data-alias',v); var nm=gcName(v,orig); gcSet(card,'alias',v);
           var row=card.closest('.gx'); if(row) row.querySelectorAll('.gc-dname').forEach(function(e){ e.innerHTML=nm; });
+          gcAv(card,v||orig);
           sv2.textContent='稱呼已儲存'; sv2.style.color='#4F8E6E'; setTimeout(function(){ if(sv2.textContent==='稱呼已儲存') sv2.textContent=''; },1500);
         }catch(e){ sv2.textContent='儲存失敗：'+(e.message||''); sv2.style.color='#C0506A'; }
         close();
@@ -1144,7 +1200,7 @@ async function loadGuideCustomers(){
       if(ta.value===last) return;
       sv.textContent='儲存中…'; sv.style.color='var(--soft)';
       try{ var x=await db.rpc('set_my_customer_note',{p_customer_id:card.getAttribute('data-cid'),p_note:ta.value}); if(x.error) throw new Error(x.error.message);
-        last=ta.value; sv.textContent='已儲存'; sv.style.color='#4F8E6E'; setTimeout(function(){ if(sv.textContent==='已儲存') sv.textContent=''; },1500);
+        last=ta.value; gcSet(card,'note',ta.value); sv.textContent='已儲存'; sv.style.color='#4F8E6E'; setTimeout(function(){ if(sv.textContent==='已儲存') sv.textContent=''; },1500);
       }catch(e){ sv.textContent='儲存失敗：'+(e.message||''); sv.style.color='#C0506A'; }
     });
   });
@@ -1155,27 +1211,30 @@ window.addEventListener('rw-cust-updated',function(e){ var d=e.detail||{}; if(!d
   (GCUST||[]).forEach(function(m){ if(m.id===d.id){ if(d.alias!==undefined) m.alias=d.alias; if(d.note!==undefined) m.note=d.note; } });
   document.querySelectorAll('#g-members .gc-card[data-cid]').forEach(function(card){ if(card.getAttribute('data-cid')!==d.id) return;
     var row=card.closest('.gx')||card, eb=card.querySelector('.gc-edit');
-    if(d.alias!==undefined){ var nm=gcName(d.alias, eb?eb.getAttribute('data-orig'):''); if(eb) eb.setAttribute('data-alias',d.alias); row.querySelectorAll('.gc-dname').forEach(function(x){ x.innerHTML=nm; }); }
+    if(d.alias!==undefined){ var nm=gcName(d.alias, eb?eb.getAttribute('data-orig'):''); if(eb) eb.setAttribute('data-alias',d.alias); row.querySelectorAll('.gc-dname').forEach(function(x){ x.innerHTML=nm; }); gcAv(card,String(d.alias||'').trim()||(eb?eb.getAttribute('data-orig'):'')); }
     if(d.note!==undefined){ var ta=card.querySelector('.gc-note'); if(ta && document.activeElement!==ta) ta.value=d.note; }
   });
 });
 // 客戶明細裡的消費紀錄：平常收起來，點「消費紀錄」展開；點一筆打開跟交易紀錄一樣的明細
 function gcTog(t,open){ var l=t.nextElementSibling; if(!l) return; if(open==null) open=l.hidden; l.hidden=!open; t.setAttribute('aria-expanded',open?'true':'false'); var s=t.querySelector('span'); if(s) s.textContent=open?'收起 ▴':s.getAttribute('data-hint')+'・點開 ▾'; }
-(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var t=e.target.closest('.gc-tog'); if(t){ gcTog(t); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(!b) return; var ref=b.getAttribute('data-ref'); if(!ref) return; if(!GORD.length) await loadGuideOrders(); for(var j=0;j<GORD.length;j++){ if(GORD[j].order_ref===ref){ openGOrder(j); return; } } }); })();
+(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); if(t.hasAttribute('data-pktog')){ var cd=t.closest('.gc-card'); if(cd) GPK_OPEN[cd.getAttribute('data-cid')]=t.getAttribute('aria-expanded')==='true'; } return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(!b) return; var ref=b.getAttribute('data-ref'); if(!ref) return; if(!GORD.length) await loadGuideOrders(); for(var j=0;j<GORD.length;j++){ if(GORD[j].order_ref===ref){ openGOrder(j); return; } } }); })();
 // 引路人後台：客人的套裝課程（SQL：my_guide_packages、package_adjust；畫面在 course-ui.js）
-var GPKGS=[];
+var GPKGS=[], GPK_OPEN={};
 async function loadGuidePkgs(){
   var mx=$('#g-members'); if(!mx || !window.RWCourse) return;
   try{ var r=await db.rpc('my_guide_packages'); GPKGS=(!r.error && Array.isArray(r.data))?r.data:[]; }catch(e){ GPKGS=[]; }
   mx.querySelectorAll('.gc-card[data-cid]').forEach(function(card){
     var cid=card.getAttribute('data-cid'), L=GPKGS.filter(function(k){ return String(k.customer_id)===cid; });
-    var old=card.querySelector('.gc-pkgs'); if(old) old.remove();
+    var rem=L.reduce(function(a,k){ return a+(Number(k.remaining)||0); },0), rb=card.querySelector('[data-pkrem]'); if(rb) rb.textContent=rem+' 堂';
+    var slot=card.querySelector('.gc-pkslot'); if(!slot) return;
+    slot.innerHTML='';
     if(!L.length) return;
-    var box=document.createElement('div'); box.className='gc-pkgs'; box.style.marginTop='12px';
-    box.innerHTML='<div class="gc-note-l">套裝課程</div>'+L.map(function(k){ return RWCourse.card(k,'guide'); }).join('');
-    var nl=card.querySelector('.gc-note-l'); card.insertBefore(box, nl||null);
+    // 跟總後台一樣收起來，點「套裝課程」才打開（按了記錄一堂等等之後保持打開）
+    var op=!!GPK_OPEN[cid], hint=L.length+' 個・剩 '+rem+' 堂';
+    slot.innerHTML='<button type="button" class="gc-tog" data-pktog aria-expanded="'+op+'">套裝課程 <span data-hint="'+hint+'">'+hint+'・'+(op?'收起 ▴':'點開 ▾')+'</span></button>'
+      +'<div class="gc-pkgs"'+(op?'':' hidden')+'>'+L.map(function(k){ return RWCourse.card(k,'guide'); }).join('')+'</div>';
+    var box=slot.querySelector('.gc-pkgs');
     RWCourse.bind(box,L,{adjust:async function(id,d,at){ var x=await db.rpc('package_adjust',{p_package_id:id,p_delta:d,p_at:at,p_note:null}); if(x.error) throw new Error(x.error.message); }, done:function(){ loadGuidePkgs(); }});
-    // 列表那一行只放姓名＋信箱（課程堂數在點進去的明細裡看）
   });
 }
 function custRowG(m){
@@ -1249,9 +1308,12 @@ async function enterGuide(d){
   loadGuideLocs();
   loadGuideCaps();
   loadGuideSettings();
+  loadGuideCats();
   // 我的方案：自設＋送審
   (function(){
-    var addBtn=$('#g-plan-add'), li=$('#g-plan-label'), pi=$('#g-plan-price'), ui=$('#g-plan-unit'), qi=$('#g-plan-qty');
+    var addBtn=$('#g-plan-add'), li=$('#g-plan-label'), pi=$('#g-plan-price'), ui=$('#g-plan-unit'), qi=$('#g-plan-qty'), it=$('#g-plan-item'), orow=$('#g-plan-otherrow');
+    // 項目：下拉選（我的分類在前面），清單沒有的選「其他（自己填）」
+    if(it){ fillPlanItems(); it.onchange=function(){ var o=it.value==='__other'; if(orow) orow.style.display=o?'block':'none'; if(o && li) li.focus(); }; }
     var UNIT_QTY={'小時':[1,1.5,2,2.5,3,4],'分鐘':[15,20,30,45,60,90,120],'次':[1,2,3,5,10],'題':[1,2,3,5,10],'堂':[1,2,3,4,6,8,10,12],'天':[1,2,3,5,7]};
     function fillQty(){ if(!qi) return; var u=ui?ui.value:''; if(!u){ qi.innerHTML='<option value="">—</option>'; qi.disabled=true; return; } qi.disabled=false; var arr=UNIT_QTY[u]||[1,2,3]; qi.innerHTML=arr.map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join(''); }
     var pkr=$('#g-plan-pkgrow'), pkc=$('#g-plan-pkg');
@@ -1259,15 +1321,16 @@ async function enterGuide(d){
     if(ui){ ui.onchange=function(){ fillQty(); pkgShow(); }; } if(qi){ qi.onchange=pkgShow; } fillQty(); pkgShow();
     loadGuidePlans();
     if(addBtn) addBtn.onclick=async function(){
-      var pmsg=$('#g-plan-msg'); var label=(li&&li.value||'').trim(); var price=Number(pi&&pi.value||0);
-      if(!label){ if(pmsg){ pmsg.textContent='請填方案名稱'; pmsg.style.color='#C0506A'; } return; }
+      var pmsg=$('#g-plan-msg'), iv=it?it.value:'__other'; var label=iv==='__other'?(li&&li.value||'').trim():iv; var price=Number(pi&&pi.value||0);
+      if(!label){ if(pmsg){ pmsg.textContent=iv==='__other'?'請填項目名稱':'請先選項目'; pmsg.style.color='#C0506A'; } if(iv==='__other'&&li) li.focus(); else if(it) it.focus(); return; }
+      if(pi && String(pi.value).trim()===''){ if(pmsg){ pmsg.textContent='請填價格'; pmsg.style.color='#C0506A'; } pi.focus(); return; }
       if(!(price>=0)){ if(pmsg){ pmsg.textContent='價格請填數字'; pmsg.style.color='#C0506A'; } return; }
       var u=(ui&&ui.value)||'', q=(qi&&qi.value)||'', unit=(u&&q)?(q+u):'';
       if(pmsg){ pmsg.textContent='新增中…'; pmsg.style.color='var(--soft)'; }
       var sess=(pkc&&pkc.checked)?Number(q)||0:0;
       try{ var r=await db.rpc('add_my_plan_v2',{p_label:label,p_price:price,p_unit:unit,p_sessions:sess});
         if(r.error && (r.error.code==='PGRST202' || /could not find the function/i.test(r.error.message||''))){ if(sess) throw new Error('分次使用要先請官方更新系統'); r=await db.rpc('add_my_plan',{p_label:label,p_price:price,p_unit:unit}); }
-        if(r.error) throw new Error(r.error.message); if(pkc) pkc.checked=false; if(li) li.value=''; if(pi) pi.value=''; if(pmsg){ pmsg.textContent='已送出，待官方審核'; pmsg.style.color='#4F8E6E'; setTimeout(function(){ if(pmsg) pmsg.textContent=''; },2200); } loadGuidePlans(); }
+        if(r.error) throw new Error(r.error.message); if(pkc) pkc.checked=false; if(li) li.value=''; if(pi) pi.value=''; if(it){ it.value=''; if(orow) orow.style.display='none'; } if(pmsg){ pmsg.textContent='已送出，待官方審核'; pmsg.style.color='#4F8E6E'; clearTimeout(pmsg._t); pmsg._t=setTimeout(function(){ if(pmsg.textContent==='已送出，待官方審核') pmsg.textContent=''; },2200); } loadGuidePlans(); }
       catch(e){ if(pmsg){ pmsg.textContent='新增失敗'+(e&&/分次/.test(e.message||'')?'：'+e.message:''); pmsg.style.color='#C0506A'; } }
     };
   })();
@@ -1511,6 +1574,27 @@ async function loadGuideSettings(){
       try{ var x=await db.rpc('set_my_remind_cfg',{p_cfg:nc}); if(x.error) throw new Error(x.error.message); }catch(e){ alert('沒有存成功：'+(e.message||'')); }
       loadGuideSettings(); }; });
   }
+}
+// 方案的項目下拉：我的分類在前面、其他常見項目在後面、最後「其他（自己填）」
+var G_MYCATS=[];
+function fillPlanItems(){
+  var it=$('#g-plan-item'); if(!it) return; var cur=it.value, D=(window.RWCats&&RWCats.DEFAULTS)||[];
+  var mine=G_MYCATS.slice(), rest=D.filter(function(c){ return mine.indexOf(c)<0; });
+  var op=function(c){ return '<option value="'+escA(c)+'">'+escA(c)+'</option>'; };
+  it.innerHTML='<option value="">選項目</option>'+(mine.length?'<optgroup label="我的分類">'+mine.map(op).join('')+'</optgroup><optgroup label="其他常見項目">':'')+rest.map(op).join('')+(mine.length?'</optgroup>':'')+'<option value="__other">其他（自己填）</option>';
+  if(cur && Array.prototype.some.call(it.options,function(o){ return o.value===cur; })) it.value=cur;
+}
+// 我的分類：下拉選、清單沒有的選「其他」自己填（畫面在 cat-ui.js，跟我的後台同一個；SQL：my_guide_services、set_my_services）
+async function loadGuideCats(){
+  var wrap=$('#gi-cats-wrap'), host=$('#gi-cats'); if(!wrap || !host || !window.RWCats) return;
+  var cur=null; try{ var r=await db.rpc('my_guide_services'); if(!r.error) cur=Array.isArray(r.data)?r.data:[]; }catch(e){}
+  if(cur===null){ wrap.style.display='none'; return; }   // 還沒建 SQL
+  var extra=[]; try{ var pg=await db.from('public_guides').select('services'); (pg&&pg.data||[]).forEach(function(g){ (g.services||[]).forEach(function(c){ if(extra.indexOf(c)<0) extra.push(c); }); }); }catch(e){}
+  wrap.style.display='block';
+  G_MYCATS=cur.slice(); fillPlanItems();
+  RWCats.mount(host,{value:cur, extra:extra, after:function(list){ G_MYCATS=list.slice(); fillPlanItems(); }, save:async function(list){
+    var x=await db.rpc('set_my_services',{p_services:list}); if(x.error) throw new Error(/could not find the function/i.test(x.error.message||'')?'請先請官方更新系統（SQL）':'存檔失敗');
+    if(x.data===false) throw new Error('找不到你的引路人資料'); }});
 }
 // 提醒客人：提醒結帳／提醒預約下一堂／自己寫（SQL：guide_remind_customer；客人要是會員才收得到）
 var GCUST=[];
