@@ -46,6 +46,7 @@ window.rwMemberToken=function(){
     if(txt.length>16) txt=txt.slice(0,15)+'…';
     link.textContent=txt;
     link.title=user.email||txt;
+    link.setAttribute('data-rw-name','');   // 已登入：顯示會員姓名（電腦版放在三條線選單最上面）
   }catch(e){}
 })();
 
@@ -139,7 +140,8 @@ document.addEventListener('click',function(e){
   window.addEventListener('hashchange',check);
 })();
 
-// 新版標題列（每一頁一樣）：彩虹圈＋彩之語｜全部地區▾（首頁）｜🔔｜💬｜會員（電腦）；手機的「會員」在底部分頁列最右邊，不用漢堡選單
+// 新版標題列（每一頁一樣）：彩虹圈＋彩之語｜全部地區▾（首頁）｜🔔｜💬｜☰（電腦）；手機的「會員」在底部分頁列最右邊，不用漢堡選單
+// 電腦版「會員」放在 ☰ 選單最上面：已登入顯示會員姓名，沒登入顯示「登入／註冊」
 var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','新竹縣','苗栗縣','臺中市','彰化縣','南投縣','雲林縣','嘉義市','嘉義縣','臺南市','高雄市','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣'];
 (function(){
   try{
@@ -152,13 +154,16 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
     var ar=document.createElement('label'); ar.className='rw-area';
     ar.innerHTML='<select id="rw-area" aria-label="選擇地區"><option value="">全部地區</option>'+RW_COUNTIES.map(function(c){ return '<option'+(c===cur?' selected':'')+'>'+c+'</option>'; }).join('')+'</select>';
     var sp=document.createElement('span'); sp.className='rw-nsp';
-    var mb=document.createElement('a'); mb.className='rw-mbtn'; mb.href='account.html'; mb.textContent=(window.rwMemberToken&&window.rwMemberToken())?'會員':'登入／註冊';
     var cb=navIn.querySelector('.rw-burger-cb');
     var lk=navIn.querySelector('.rw-links'); if(lk && !lk.querySelector('[data-draw]')){ var dr=document.createElement('a'); dr.href='#draw'; dr.setAttribute('data-draw',''); dr.textContent='每日一抽'; var t=lk.querySelector('a[href="tests.html"]'); lk.insertBefore(dr, t?t.nextSibling:lk.firstChild); }
     if(lk && !lk.querySelector('[data-horo]')){ var hz=document.createElement('a'); hz.href='#horo'; hz.setAttribute('data-horo',''); hz.textContent='星座運勢'; var d0=lk.querySelector('[data-draw]'); lk.insertBefore(hz, d0?d0.nextSibling:lk.firstChild); }
     // 「全部地區」只放在首頁（搜尋用首頁內容裡的搜尋框）
     if(home) navIn.insertBefore(ar, br?br.nextSibling:navIn.firstChild);
-    navIn.insertBefore(sp, cb); navIn.appendChild(mb);   // 小鈴鐺、💬 之後會插在 cb 前面
+    navIn.insertBefore(sp, cb);   // 小鈴鐺、💬 之後會插在 cb 前面
+    var ml=lk&&lk.querySelector('a[href="account.html"]');
+    if(ml){ var mt=ml.hasAttribute('data-rw-name')?ml.textContent:'登入／註冊';
+      ml.classList.add('rw-mtop'); ml.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="10" r="2.9"/><path d="M6.7 18.4c1.1-2.3 3-3.5 5.3-3.5s4.2 1.2 5.3 3.5"/></svg><span></span>';
+      ml.querySelector('span').textContent=mt; lk.insertBefore(ml, lk.firstChild); }
     // 選地區：首頁直接篩選；其他頁帶到首頁的引路人
     ar.querySelector('select').onchange=function(){ var v=this.value; try{ localStorage.setItem('rw_area',v); }catch(e){}
       if(window.rwOnArea) window.rwOnArea(v); else location.href='index.html'+(v?'?area='+encodeURIComponent(v):'')+'#hn-gsec'; };
