@@ -94,6 +94,26 @@
   .slchip.on{background:var(--rainbow);color:#4A3A2A;border-color:transparent;font-weight:500}
   .slchip.taken{background:#fff;color:#C9BEAE;border-color:#EFE6D6;cursor:not-allowed}
   .slchip.taken .tk{font-size:10.5px;color:#C0506A;margin-left:4px}
+  /* 立即預約前：免責聲明框（內容讀 policies.html），滑到最下面才能按同意 */
+  .agr-mask{position:fixed;inset:0;z-index:300;background:rgba(60,42,28,.42);display:flex;align-items:flex-end;justify-content:center}
+  .agr-mask[hidden]{display:none}
+  .agr-box{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;background:#FFFDF8;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px -16px rgba(80,56,36,.5);outline:none}
+  @media (min-width:769px){ .agr-mask{align-items:center} .agr-box{border-radius:22px;max-height:82vh} }
+  .agr-top{flex:none;display:flex;align-items:center;gap:10px;padding:14px 12px 10px 20px;border-bottom:1px solid #F1E7D6}
+  .agr-h{flex:1;font-family:"Noto Serif TC",serif;font-size:18px;font-weight:600;color:var(--brush)}
+  .agr-x{flex:none;width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1;color:var(--soft);cursor:pointer;border-radius:12px}
+  .agr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 20px 18px;text-align:left}
+  .agr-body h3{font-family:"Noto Serif TC",serif;font-size:17px;font-weight:600;color:var(--brush);margin:20px 0 2px}
+  .agr-body .date{font-size:11.5px;color:var(--soft);margin-bottom:8px}
+  .agr-body h4{font-size:14px;font-weight:600;color:#8A5A2E;margin:12px 0 2px}
+  .agr-body p,.agr-body li{font-size:13.5px;color:var(--ink);line-height:1.8;margin:0 0 4px}
+  .agr-body ul{list-style:none;padding:0;margin:0 0 4px}
+  .agr-body a{color:var(--brush)}
+  .agr-end{margin-top:18px;padding:12px 14px;background:#FBF3E4;border-radius:12px;font-size:13px;line-height:1.8;color:var(--ink)}
+  .agr-foot{flex:none;padding:10px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #F1E7D6;background:#FFFDF8;border-radius:0 0 22px 22px}
+  .agr-tip{font-size:12.5px;color:#B07A2E;text-align:center;margin-bottom:8px;min-height:1.2em}
+  .agr-ok{display:block;width:100%;font:inherit;font-size:15px;font-weight:600;color:#fff;background:var(--brush);border:0;border-radius:999px;min-height:48px;cursor:pointer}
+  .agr-ok:disabled{background:#D8CBB8;color:#fff;cursor:not-allowed}
 </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -213,6 +233,56 @@
 <script src="booking-access.js?v=20261126"></script>
 <script src="cal-ui.js?v=20261119"></script>
 <script>
+// 立即預約前：跳出框框看免責聲明、取消與退費、個資說明，要滑到最下面才能按「我同意」（這次打開頁面同意過一次就好）
+// 內容直接讀 policies.html（改條款時這裡跟著變）；讀不到時用下面的簡短版
+var RW_AGREED=false, AGR_HTML=null;
+function agrFallback(){
+  return '<h3>免責聲明</h3><p>彩之語為媒合平台，服務由獨立的引路人提供。塔羅、占星、紫微、八字、能量療癒等內容屬個人經驗與參考性質，不保證準確或任何特定結果，也不能取代醫療、心理諮商、法律、財務等專業建議。若有自我傷害或危急狀況，請立即撥打 110／119、1925 安心專線、1995 生命線、1980 張老師專線。</p>'+
+    '<h3>取消與退費條款</h3><ul><li>服務開始前 24 小時（含）以上取消：全額退費或免費改期一次。</li><li>未滿 24 小時取消：酌收 50%，或改期一次。</li><li>服務開始後取消或未出席：恕不退費。</li></ul>';
+}
+function agrLoad(){
+  if(AGR_HTML) return Promise.resolve(AGR_HTML);
+  return fetch('policies.html',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+    var d=new DOMParser().parseFromString(t,'text/html'), pol=d.querySelector('.pol'); if(!pol) throw 0;
+    // 從某個大標題（h1）拿到下一個大標題前為止；大標題→h3、小標題→h4
+    var take=function(id){ var st=pol.querySelector('#'+id), out=''; if(!st) return '';
+      for(var n=st; n && (n===st || n.tagName!=='H1'); n=n.nextElementSibling){
+        out+=n.tagName==='H1'?'<h3>'+n.innerHTML+'</h3>':n.tagName==='H2'?'<h4>'+n.innerHTML+'</h4>':n.outerHTML; }
+      return out; };
+    var h=take('disclaimer')+take('refund'); if(!h) throw 0;
+    h=h.replace(/ id="[^"]*"/g,'').replace(/<a href="#/g,'<a href="policies.html#').replace(/<a (?![^>]*target=)/g,'<a target="_blank" rel="noopener" ');
+    AGR_HTML=h; return h;
+  }).catch(function(){ return agrFallback(); });
+}
+function openAgree(done){
+  var m=document.getElementById('agr-mask');
+  if(!m){
+    m=document.createElement('div'); m.id='agr-mask'; m.className='agr-mask'; m.hidden=true;
+    m.innerHTML='<div class="agr-box" role="dialog" aria-modal="true" aria-labelledby="agr-h" tabindex="-1">'+
+      '<div class="agr-top"><span class="agr-h" id="agr-h">預約前請閱讀</span><button type="button" class="agr-x" aria-label="關閉">×</button></div>'+
+      '<div class="agr-body" id="agr-body"><p style="color:var(--soft);padding:20px 0;text-align:center">載入中…</p></div>'+
+      '<div class="agr-foot"><div class="agr-tip" id="agr-tip">請往下滑到最下面，才能按同意</div><button type="button" class="agr-ok" id="agr-ok" disabled>我已閱讀並同意，繼續預約</button></div></div>';
+    document.body.appendChild(m);
+    var close=function(){ m.hidden=true; document.body.style.overflow=''; document.removeEventListener('keydown',onKey); };
+    var onKey=function(e){ if(e.key==='Escape') close(); };
+    m._close=close; m._onKey=onKey;
+    m.addEventListener('click',function(e){ if(e.target===m) close(); });
+    m.querySelector('.agr-x').onclick=close;
+    var body=m.querySelector('#agr-body'), ok=m.querySelector('#agr-ok'), tip=m.querySelector('#agr-tip');
+    m._check=function(){ if(!ok.disabled) return; if(body.scrollTop+body.clientHeight>=body.scrollHeight-12){ ok.disabled=false; tip.textContent=''; } };
+    body.addEventListener('scroll',m._check,{passive:true});
+    ok.onclick=function(){ if(ok.disabled) return; close(); if(m._done) m._done(); };
+  }
+  m._done=done;
+  var body=m.querySelector('#agr-body'), ok=m.querySelector('#agr-ok'), tip=m.querySelector('#agr-tip');
+  ok.disabled=true; tip.textContent='請往下滑到最下面，才能按同意';
+  m.hidden=false; document.body.style.overflow='hidden'; document.addEventListener('keydown',m._onKey);
+  m.querySelector('.agr-box').focus();
+  agrLoad().then(function(h){
+    body.innerHTML=h+'<div class="agr-end">按下「我同意」，表示你已閱讀並同意以上<b>免責聲明</b>與<b>取消與退費條款</b>。你的姓名、聯絡方式和預約內容，只會提供給你預約的引路人用來完成這次服務，詳見<a href="policies.html#privacy" target="_blank" rel="noopener">隱私權政策</a>。</div>';
+    body.scrollTop=0; setTimeout(m._check,50);
+  });
+}
 var db=supabase.createClient(window.SUPA.url, window.SUPA.key);
 var guide=null, MEMBER=null, PAY_METHOD='刷卡', PLACES=[], PLACE=null, PKG_PLANS=[], OWNED=[], MEMBER_NAME='', MEMBER_PHONE='', MEMBER_AREA='';
 function $(s){return document.querySelector(s);}
@@ -330,13 +400,17 @@ function renderGuide(){
   $('#gcard').innerHTML=h;
   $('#open-book').onclick=function(){
     if(!MEMBER){ location.href='account.html?next='+encodeURIComponent(location.pathname+location.search); return; }
+    if(!RW_AGREED){ openAgree(function(){ RW_AGREED=true; startBook(); }); return; }   // 先看免責聲明、按同意
+    startBook();
+  };
+  function startBook(){
     // 會員資料自動帶入（有就填上，可改）
     var nm=MEMBER_NAME || (MEMBER.user_metadata&&MEMBER.user_metadata.name) || '';
     if($('#f-name')) $('#f-name').value=nm;
     if($('#f-phone')) $('#f-phone').value=MEMBER_PHONE||'';
     if($('#f-email')) $('#f-email').value=MEMBER.email||'';
     $('#book-form').style.display='block'; $('#book-form').scrollIntoView({behavior:'smooth',block:'start'});
-  };
+  }
 
   // 服務地點（線上／各個實體地區）
   renderPlaces();
