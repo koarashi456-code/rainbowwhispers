@@ -624,7 +624,7 @@
     <div class="gset-d">我的分類（顯示在你的引路人頁；客人在首頁、預約頁點分類也會找到你）</div>
     <div class="gbox" style="padding:12px 14px;margin-bottom:16px"><div id="gi-cats"></div></div>
   </div>
-  <div class="gset-d">我的方案（服務與價格，新增後送官方審核）</div>
+  <div class="gset-d">我的方案（項目從上面的分類選；新增後送官方審核）</div>
   <div class="gbox" style="padding:6px 14px 14px">
     <div id="g-plans" class="gpl"></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
@@ -1355,7 +1355,7 @@ async function enterGuide(d){
     loadGuidePlans();
     if(addBtn) addBtn.onclick=async function(){
       var pmsg=$('#g-plan-msg'), iv=it?it.value:'__other'; var label=iv==='__other'?(li&&li.value||'').trim():iv; var price=Number(pi&&pi.value||0);
-      if(!label){ if(pmsg){ pmsg.textContent=iv==='__other'?'請填項目名稱':'請先選項目'; pmsg.style.color='#C0506A'; } if(iv==='__other'&&li) li.focus(); else if(it) it.focus(); return; }
+      if(!label){ if(pmsg){ pmsg.textContent=iv==='__other'?'請填項目名稱':(G_CATS_OK&&!G_MYCATS.length)?'請先在上面「我的分類」選分類':'請先選項目'; pmsg.style.color='#C0506A'; } if(iv==='__other'&&li) li.focus(); else if(it) it.focus(); return; }
       if(pi && String(pi.value).trim()===''){ if(pmsg){ pmsg.textContent='請填價格'; pmsg.style.color='#C0506A'; } pi.focus(); return; }
       if(!(price>=0)){ if(pmsg){ pmsg.textContent='價格請填數字'; pmsg.style.color='#C0506A'; } return; }
       var u=(ui&&ui.value)||'', q=(qi&&qi.value)||'', unit=(u&&q)?(q+u):'';
@@ -1607,13 +1607,21 @@ async function loadGuideSettings(){
   }
 }
 // 方案的項目下拉：我的分類在前面、其他常見項目在後面、最後「其他（自己填）」
-var G_MYCATS=[];
+var G_MYCATS=[], G_CATS_OK=false;
+// 方案的「項目」＝上面「我的分類」選的那些（要新的項目，先在分類加）；分類還讀不到（沒有 SQL）時才用常見項目＋其他自己填
 function fillPlanItems(){
-  var it=$('#g-plan-item'); if(!it) return; var cur=it.value, D=(window.RWCats&&RWCats.DEFAULTS)||[];
-  var mine=G_MYCATS.slice(), rest=D.filter(function(c){ return mine.indexOf(c)<0; });
+  var it=$('#g-plan-item'); if(!it) return; var cur=it.value, orow=$('#g-plan-otherrow');
   var op=function(c){ return '<option value="'+escA(c)+'">'+escA(c)+'</option>'; };
-  it.innerHTML='<option value="">選項目</option>'+(mine.length?'<optgroup label="我的分類">'+mine.map(op).join('')+'</optgroup><optgroup label="其他常見項目">':'')+rest.map(op).join('')+(mine.length?'</optgroup>':'')+'<option value="__other">其他（自己填）</option>';
+  if(G_CATS_OK){
+    var mine=G_MYCATS.slice();
+    it.innerHTML=mine.length?'<option value="">選項目</option>'+mine.map(op).join(''):'<option value="">先在上面「我的分類」選分類</option>';
+    if(orow) orow.style.display='none';
+  } else {
+    var D=(window.RWCats&&RWCats.DEFAULTS)||[];
+    it.innerHTML='<option value="">選項目</option>'+D.map(op).join('')+'<option value="__other">其他（自己填）</option>';
+  }
   if(cur && Array.prototype.some.call(it.options,function(o){ return o.value===cur; })) it.value=cur;
+  else if(orow && it.value!=='__other') orow.style.display='none';
 }
 // 我的分類：下拉選、清單沒有的選「其他」自己填（畫面在 cat-ui.js，跟我的後台同一個；SQL：my_guide_services、set_my_services）
 async function loadGuideCats(){
@@ -1622,7 +1630,7 @@ async function loadGuideCats(){
   if(cur===null){ wrap.style.display='none'; return; }   // 還沒建 SQL
   var extra=[]; try{ var pg=await db.from('public_guides').select('services'); (pg&&pg.data||[]).forEach(function(g){ (g.services||[]).forEach(function(c){ if(extra.indexOf(c)<0) extra.push(c); }); }); }catch(e){}
   wrap.style.display='block';
-  G_MYCATS=cur.slice(); fillPlanItems();
+  G_MYCATS=cur.slice(); G_CATS_OK=true; fillPlanItems();
   RWCats.mount(host,{value:cur, extra:extra, after:function(list){ G_MYCATS=list.slice(); fillPlanItems(); }, save:async function(list){
     var x=await db.rpc('set_my_services',{p_services:list}); if(x.error) throw new Error(/could not find the function/i.test(x.error.message||'')?'請先請官方更新系統（SQL）':'存檔失敗');
     if(x.data===false) throw new Error('找不到你的引路人資料'); }});
