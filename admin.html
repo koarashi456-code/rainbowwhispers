@@ -361,10 +361,12 @@
   #list .cust:not(.collapsed) .cmain .t{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;min-width:0}
   #list .cust:not(.collapsed) .cmain .a-mail{display:block;flex:0 1 auto;min-width:0;font-size:12.5px;font-weight:400;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #list .cust:not(.collapsed) .cmain .s.cc{display:none}
-  #list .cust:not(.collapsed) .cmain .s.ts{display:block;white-space:normal;margin-top:6px;line-height:1.5}
-  .cmain .s.ts .ti{display:flex;gap:10px;align-items:baseline;padding:1px 0}   /* 一種測驗一行，比較不擠 */
-  .cmain .s.ts .ti span{flex:none;width:4.5em;color:var(--soft)}.cmain .s.ts .ti b{flex:1;min-width:0;font-weight:600;color:var(--brush)}
-  .cmain .s.ts .none{color:#B5A88E}
+  #list .cust:not(.collapsed) .cmain .s.ts{display:block;white-space:normal;margin-top:6px;overflow:visible}
+  .ct-pill{font:inherit;font-size:12px;line-height:1.4;color:var(--brush);background:#FBF6EC;border:1px solid #EADFCB;border-radius:999px;padding:3px 10px;min-height:26px;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px}   /* 小小的收合鈕 */
+  .ct-pill i{font-style:normal;font-size:10px;color:#B49A72}.ct-pill.open{background:#F4EAD4}
+  @media(hover:hover){ .ct-pill:hover{background:#F4EAD4} }
+  .ct-none{font-size:12px;color:#B5A88E}
+  .ct-list.ct-top{margin:0 0 10px}
   #list .cust:not(.collapsed) .cright{display:none}
   #list .cust.m-open .cgo{display:none}
   @media(min-width:760px){ #list .cd-fields{display:grid;grid-template-columns:1fr 1fr;column-gap:20px} #list .cd-fr.top{grid-column:1/-1} }
@@ -1071,17 +1073,10 @@ function render(){
   $('#list').innerHTML=rows.map(card).join('');
   bindCards();
 }
-// 客戶明細頭部：名字下面列測驗結果，一種一行（左邊測驗名、右邊結果）
-function custTestsLine(c){
-  var tr=c.test_results||{}, keys=['心靈導航測驗','七大脈輪測驗','生命靈數'].filter(function(k){ return tr[k] && tr[k].result; });
-  Object.keys(tr).forEach(function(k){ if(keys.indexOf(k)<0 && tr[k] && tr[k].result) keys.push(k); });
-  var L=keys.map(function(k){ return '<span>'+esc(k.replace('測驗',''))+'</span><b>'+esc(tr[k].result)+'</b>'; });
-  if(!L.length && c.result_type) L.push('<span>心靈導航</span><b>'+esc(c.result_type)+'</b>');
-  return L.length?L.map(function(x){ return '<div class="ti">'+x+'</div>'; }).join(''):'<span class="none">還沒做過測驗</span>';   // 一種測驗一行
-}
-// 客戶明細：測驗結果（一種測驗一行＋配對條件），平常收起來
+// 客戶明細：名字下面一個小小的「測驗結果」收合鈕，點了在明細最上面打開（一種測驗一行＋配對條件）
+var CT_OPEN={};
 function tdate(v){ var m=/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(String(v||'')); return m?(+m[2])+'/'+(+m[3]):esc(String(v||'')); }
-function custTestsHtml(c){
+function custTests(c){
   var tr=c.test_results||{}, keys=['心靈導航測驗','七大脈輪測驗','生命靈數'].filter(function(k){ return tr[k]; }), IC={'心靈導航測驗':['🧭','#EAD9F2'],'七大脈輪測驗':['🌈','#E4F2E7'],'生命靈數':['🔢','#FBE7CC']};
   Object.keys(tr).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); });
   var rows=keys.map(function(k){ var x=tr[k]||{}, ic=IC[k]||['📝','#F1EBDD'];
@@ -1090,8 +1085,10 @@ function custTestsHtml(c){
   var best=null; keys.forEach(function(k){ var x=tr[k]||{}; if(x.prefs && (!best || String(x.at||'')>=String(best.at||''))) best=x; });
   var n=rows.length;
   if(best){ var pf=best.prefs||{}; rows.push('<div class="ct-row"><span class="ic" style="background:#E3EEF6">📍</span><span class="n">配對條件</span><span class="r"><b>'+esc(pf.area||'—')+'</b><small>'+esc([pf.budget,pf.mode,pf.role?'想要'+pf.role:''].filter(Boolean).join('・'))+'</small></span><span class="d">'+(best.at?tdate(best.at):'')+'</span></div>'); }
-  if(!rows.length) return '<div class="cd-tog off">測驗結果 <span>還沒做過測驗</span></div>';
-  return '<button type="button" class="cd-tog" data-tog="t">測驗結果 <span data-tog-hint>'+(n?n+' 種測驗':'')+(best?(n?'＋':'')+'配對條件':'')+'・點開 ▾</span></button><div class="ct-list" data-tog-box="t" hidden>'+rows.join('')+'</div>';
+  if(!rows.length) return {pill:'<span class="ct-none">還沒做過測驗</span>', box:''};
+  var hint=(n?n+' 種':'')+(best?(n?'＋':'')+'配對條件':''), op=!!CT_OPEN[c.id];
+  return {pill:'<button type="button" class="ct-pill'+(op?' open':'')+'" data-ctpill aria-expanded="'+op+'">測驗結果・'+hint+' <i>'+(op?'▴':'▾')+'</i></button>',
+    box:'<div class="ct-list ct-top" data-ctbox'+(op?'':' hidden')+'>'+rows.join('')+'</div>'};
 }
 // 客戶明細：消費紀錄（按「查看紀錄」跳出框框；一筆一行，點一下在原地打開）
 function custRecs(cid){ return TX.filter(function(t){ return t.customer_id===cid; }); }
@@ -1129,7 +1126,7 @@ function openRec(cid){
 function closeRec(){ var m=$('#rec-mask'); if(m && m.classList.contains('on')){ m.classList.remove('on'); document.body.style.overflow=''; } }
 // 客戶管理：一行一位（頭像、名字、類型、餘額／消費），點一下打開精簡版明細
 function card(c){
-  var a=custAgg(c.id), mem=(c.source==='會員');
+  var a=custAgg(c.id), mem=(c.source==='會員'), T=custTests(c);
   var nm=String(c.admin_alias||c.name||c.contact||'?').trim(), ini=nm?Array.from(nm)[0]:'?';
   var nav=((c.test_results||{})['心靈導航測驗']||{}).result||c.result_type||'';
   var jd=c.created_at?(function(d){ return (d.getMonth()+1)+'/'+d.getDate(); })(new Date(c.created_at)):'';
@@ -1142,14 +1139,13 @@ function card(c){
     '<div class="chead crow-h">'+
       '<span class="tbd'+(mem?' tp':'')+'">'+(mem?'會員':'過路客')+'</span>'+
       '<span class="cav '+(mem?'m':'q')+'">'+esc(ini)+'</span>'+
-      '<span class="cmain"><div class="t"><span class="a-nm"><b class="a-dname">'+adName(c)+'</b><button type="button" class="a-edit" data-aedit title="修改稱呼（只有後台看得到）" aria-label="修改稱呼">✎</button></span><span class="a-mail">'+(c.contact?esc(c.contact):'沒有留聯絡方式')+'</span></div><div class="s cc">'+(c.contact?esc(c.contact):'<span style="color:#B5A88E">沒有留聯絡方式</span>')+'</div><div class="s ts">'+custTestsLine(c)+'</div></span>'+
+      '<span class="cmain"><div class="t"><span class="a-nm"><b class="a-dname">'+adName(c)+'</b><button type="button" class="a-edit" data-aedit title="修改稱呼（只有後台看得到）" aria-label="修改稱呼">✎</button></span><span class="a-mail">'+(c.contact?esc(c.contact):'沒有留聯絡方式')+'</span></div><div class="s cc">'+(c.contact?esc(c.contact):'<span style="color:#B5A88E">沒有留聯絡方式</span>')+'</div><div class="s ts">'+T.pill+'</div></span>'+
       '<span class="crs">'+(a.spent>0?'消費 '+money(a.spent):'')+'</span>'+
       '<span class="cright"><div class="a">'+amt[0]+'</div><div class="k">'+amt[1]+'</div></span><span class="cgo">›</span>'+
     '</div>'+
-    '<div class="cbody">'+
+    '<div class="cbody">'+T.box+
     '<div class="cd-meta"><span>'+(jd?jd+' 加入・':'')+'代碼 '+esc(c.ref_code||'—')+'</span>'+(c.member_uid?'<button type="button" class="a-chat" data-achat>💬 私訊</button>':'')+'</div>'+
     '<div class="cd-sum"><span>累積消費<b>'+money(a.spent)+'</b></span><span>預約<b>'+nBk+' 筆</b></span><span>課程剩<b>'+pkRem+' 堂</b></span>'+(custRecs(c.id).length?'<button type="button" class="rlink" data-rec>查看紀錄</button>':'<span class="rnone">還沒有紀錄</span>')+'</div>'+
-    custTestsHtml(c)+
     '<div class="cd-pkgs" data-cpk>'+custPkgsHtml(c.id)+'</div>'+
     '<div class="cd-fields">'+
       fr('姓名','<input class="in" data-f="name" value="'+esc(c.name)+'" placeholder="客人本人資料">')+
@@ -1213,6 +1209,7 @@ function bindCards(){
     bindCustPkgs(el,id);
     el.querySelectorAll('[data-tog]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-tog'), box=el.querySelector('[data-tog-box="'+k+'"]'), h=b.querySelector('[data-tog-hint]'); if(!box) return; box.hidden=!box.hidden; if(!b._t) b._t=h?h.textContent:''; if(h) h.textContent=box.hidden?b._t:'收起 ▴'; b.classList.toggle('open',!box.hidden); }; });
     var rb=el.querySelector('[data-rec]'); if(rb) rb.onclick=function(e){ e.stopPropagation(); openRec(id); };   // 查看紀錄 → 跳出框框
+    var cp=el.querySelector('[data-ctpill]'); if(cp) cp.onclick=function(e){ e.stopPropagation(); var box=el.querySelector('[data-ctbox]'); if(!box) return; var op=box.hidden; box.hidden=!op; if(op) CT_OPEN[id]=1; else delete CT_OPEN[id]; cp.classList.toggle('open',op); cp.setAttribute('aria-expanded',op); cp.querySelector('i').textContent=op?'▴':'▾'; };   // 測驗結果小按鈕
     el.querySelectorAll('[data-deltp]').forEach(function(btn){ btn.onclick=async function(){ if(!confirm('刪除這筆儲值？會移到「刪除紀錄」可還原；餘額會重算。'))return; var tid=btn.getAttribute('data-deltp'); if(await softDelete('topups',tid,TOPUPS)){ render(); renderTx(); renderTrash(); } }; });
     el.querySelectorAll('[data-deltx]').forEach(function(btn){ btn.onclick=async function(){ if(!confirm('刪除這筆消費紀錄？會移到「刪除紀錄」，可還原。'))return; var tid=btn.getAttribute('data-deltx'); if(await softDelete('transactions',tid,TX)){ render(); renderTx(); renderTrash(); } }; });
     el.querySelectorAll('[data-f]').forEach(function(inp){
@@ -2079,7 +2076,7 @@ var rpc=document.getElementById('rp-clear'); if(rpc) rpc.onclick=function(){ $('
 $('#rp-guides').addEventListener('click',function(e){ var r=e.target.closest('[data-rpg]'); if(r) rpgOpen(r.getAttribute('data-rpg')); });   // 點一位引路人：進去看他的報表
 
 /* ===== 卡片收合（客戶/引路人/交易） ===== */
-['#list','#glist','#txlist'].forEach(function(sel){ var c=document.querySelector(sel); if(c) c.addEventListener('click',function(e){ if(e.target.closest('.a-edit,.a-alias,.gav-edit,.g-editbtn,.gm-mask')) return; var head=e.target.closest('.chead'); if(head){ var card=head.closest('.cust'); if(!card) return; if(isM() && (sel==='#list'||sel==='#glist')){ mOpenCard(card); return; } card.classList.toggle('collapsed'); } }); });
+['#list','#glist','#txlist'].forEach(function(sel){ var c=document.querySelector(sel); if(c) c.addEventListener('click',function(e){ if(e.target.closest('.a-edit,.a-alias,.ct-pill,.gav-edit,.g-editbtn,.gm-mask')) return; var head=e.target.closest('.chead'); if(head){ var card=head.closest('.cust'); if(!card) return; if(isM() && (sel==='#list'||sel==='#glist')){ mOpenCard(card); return; } card.classList.toggle('collapsed'); } }); });
 function bindCollapseAll(btnId,listSel){ var btn=document.getElementById(btnId); if(!btn) return; btn.onclick=function(){ var cards=document.querySelectorAll(listSel+' .cust'); var anyOpen=Array.prototype.some.call(cards,function(b){return !b.classList.contains('collapsed');}); cards.forEach(function(b){ b.classList.toggle('collapsed',anyOpen); }); btn.textContent=anyOpen?'全部展開':'全部收合'; }; }
 (function(){ var gl=document.getElementById('glist'); if(!gl) return;
   gl.addEventListener('click',function(e){ var m=e.target.closest('[data-gsm]'); if(!m) return; var it=m.parentNode, op=!it.classList.contains('open'); it.classList.toggle('open',op); m.setAttribute('aria-expanded',op); it.querySelector('.cr-more').hidden=!op; });   // 交易結算：點月份在原地打開那個月的交易
