@@ -360,8 +360,10 @@
   #list .cust:not(.collapsed) .cmain .t{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;min-width:0}
   #list .cust:not(.collapsed) .cmain .a-mail{display:block;flex:0 1 auto;min-width:0;font-size:12.5px;font-weight:400;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #list .cust:not(.collapsed) .cmain .s.cc{display:none}
-  .cd-mt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0}   /* 代碼後面：測驗結果小收合鈕（放不下就換到下一行，私訊鈕留在右邊） */
-  #list .cd-meta{flex-wrap:nowrap}#list .cd-meta .a-chat{flex:none}
+  .cd-mt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;flex:1;min-width:0}   /* 代碼右邊：測驗結果小收合鈕（放不下就換到下一行） */
+  #list .cmain .t .a-chat{display:none}   /* 私訊放信箱右邊（打開明細才看得到） */
+  #list .cust:not(.collapsed) .cmain .t{align-items:center}
+  #list .cust:not(.collapsed) .cmain .t .a-chat{display:inline-flex;align-items:center;flex:none;min-height:30px;padding:0 12px;font-size:12.5px}
   .ct-pill{font:inherit;font-size:12px;line-height:1.4;color:var(--brush);background:#FBF6EC;border:1px solid #EADFCB;border-radius:999px;padding:3px 10px;min-height:26px;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px}   /* 小小的收合鈕 */
   .ct-pill i{font-style:normal;font-size:10px;color:#B49A72}.ct-pill.open{background:#F4EAD4}
   @media(hover:hover){ .ct-pill:hover{background:#F4EAD4} }
@@ -1140,12 +1142,12 @@ function card(c){
     '<div class="chead crow-h">'+
       '<span class="tbd'+(mem?' tp':'')+'">'+(mem?'會員':'過路客')+'</span>'+
       '<span class="cav '+(mem?'m':'q')+'">'+esc(ini)+'</span>'+
-      '<span class="cmain"><div class="t"><span class="a-nm"><b class="a-dname">'+adName(c)+'</b><button type="button" class="a-edit" data-aedit title="修改稱呼（只有後台看得到）" aria-label="修改稱呼">✎</button></span><span class="a-mail">'+(c.contact?esc(c.contact):'沒有留聯絡方式')+'</span></div><div class="s cc">'+(c.contact?esc(c.contact):'<span style="color:#B5A88E">沒有留聯絡方式</span>')+'</div></span>'+
+      '<span class="cmain"><div class="t"><span class="a-nm"><b class="a-dname">'+adName(c)+'</b><button type="button" class="a-edit" data-aedit title="修改稱呼（只有後台看得到）" aria-label="修改稱呼">✎</button></span><span class="a-mail">'+(c.contact?esc(c.contact):'沒有留聯絡方式')+'</span>'+(c.member_uid?'<button type="button" class="a-chat" data-achat>💬 私訊</button>':'')+'</div><div class="s cc">'+(c.contact?esc(c.contact):'<span style="color:#B5A88E">沒有留聯絡方式</span>')+'</div></span>'+
       '<span class="crs">'+(a.spent>0?'消費 '+money(a.spent):'')+'</span>'+
       '<span class="cright"><div class="a">'+amt[0]+'</div><div class="k">'+amt[1]+'</div></span><span class="cgo">›</span>'+
     '</div>'+
     '<div class="cbody">'+
-    '<div class="cd-meta"><span class="cd-mt">'+(jd?jd+' 加入・':'')+'代碼 '+esc(c.ref_code||'—')+T.pill+'</span>'+(c.member_uid?'<button type="button" class="a-chat" data-achat>💬 私訊</button>':'')+'</div>'+
+    '<div class="cd-meta"><span class="cd-mt">'+(jd?jd+' 加入・':'')+'代碼 '+esc(c.ref_code||'—')+T.pill+'</span></div>'+
     T.box+
     '<div class="cd-sum"><span>累積消費<b>'+money(a.spent)+'</b></span><span>預約<b>'+nBk+' 筆</b></span><span>課程剩<b>'+pkRem+' 堂</b></span>'+(custRecs(c.id).length?'<button type="button" class="rlink" data-rec>查看紀錄</button>':'<span class="rnone">還沒有紀錄</span>')+'</div>'+
     '<div class="cd-fields">'+
@@ -2078,7 +2080,7 @@ var rpc=document.getElementById('rp-clear'); if(rpc) rpc.onclick=function(){ $('
 $('#rp-guides').addEventListener('click',function(e){ var r=e.target.closest('[data-rpg]'); if(r) rpgOpen(r.getAttribute('data-rpg')); });   // 點一位引路人：進去看他的報表
 
 /* ===== 卡片收合（客戶/引路人/交易） ===== */
-['#list','#glist','#txlist'].forEach(function(sel){ var c=document.querySelector(sel); if(c) c.addEventListener('click',function(e){ if(e.target.closest('.a-edit,.a-alias,.ct-pill,.gav-edit,.g-editbtn,.gm-mask')) return; var head=e.target.closest('.chead'); if(head){ var card=head.closest('.cust'); if(!card) return; if(isM() && (sel==='#list'||sel==='#glist')){ mOpenCard(card); return; } card.classList.toggle('collapsed'); } }); });
+['#list','#glist','#txlist'].forEach(function(sel){ var c=document.querySelector(sel); if(c) c.addEventListener('click',function(e){ if(e.target.closest('.a-edit,.a-alias,.a-chat,.ct-pill,.gav-edit,.g-editbtn,.gm-mask')) return; var head=e.target.closest('.chead'); if(head){ var card=head.closest('.cust'); if(!card) return; if(isM() && (sel==='#list'||sel==='#glist')){ mOpenCard(card); return; } card.classList.toggle('collapsed'); } }); });
 function bindCollapseAll(btnId,listSel){ var btn=document.getElementById(btnId); if(!btn) return; btn.onclick=function(){ var cards=document.querySelectorAll(listSel+' .cust'); var anyOpen=Array.prototype.some.call(cards,function(b){return !b.classList.contains('collapsed');}); cards.forEach(function(b){ b.classList.toggle('collapsed',anyOpen); }); btn.textContent=anyOpen?'全部展開':'全部收合'; }; }
 (function(){ var gl=document.getElementById('glist'); if(!gl) return;
   gl.addEventListener('click',function(e){ var m=e.target.closest('[data-gsm]'); if(!m) return; var it=m.parentNode, op=!it.classList.contains('open'); it.classList.toggle('open',op); m.setAttribute('aria-expanded',op); it.querySelector('.cr-more').hidden=!op; });   // 交易結算：點月份在原地打開那個月的交易
