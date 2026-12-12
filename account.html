@@ -569,6 +569,10 @@
       <div style="font-size:12.5px;color:var(--soft);margin:16px 0 6px">我是哪種角色？（測驗會用這個幫客人配對，最多選 2 個）</div>
       <div id="gi-roles"></div><div id="gi-rmsg" style="font-size:12px;min-height:1.2em"></div>
     </div>
+    <div id="gi-cats-wrap" style="display:none">
+      <div style="font-size:12.5px;color:var(--soft);margin:16px 0 6px">我的分類（顯示在你的引路人頁；客人在首頁、預約頁點分類也會找到你）</div>
+      <div id="gi-cats"></div>
+    </div>
   </div>
 
   <div class="gsec-lab">我的開放時間</div>
@@ -639,6 +643,7 @@
 <script src="slot-ui.js?v=20261126"></script>
 <script src="add-cal.js?v=20261126"></script>
 <script src="course-ui.js?v=20261125"></script>
+<script src="cat-ui.js?v=20261212a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
@@ -866,7 +871,7 @@ function drawCalDetail(idx){
 })();
 // 引路人後台：條列選單 → 點進單一頁（不用下拉）
 var GMENU=[
-  {t:'我的介紹',sub:'大頭照與自我介紹',ic:'🙂',bg:'#EAD9F2'},
+  {t:'我的介紹',sub:'大頭照、自我介紹、分類',ic:'🙂',bg:'#EAD9F2'},
   {t:'我的行程',sub:'看哪天有預約、還有哪些時段開放',ic:'📅',bg:'#FBE7CC'},
   {t:'我的開放時間',sub:'排客人可以預約的時段',ic:'🕒',bg:'#E4F2E7'},
   {t:'我的方案',sub:'服務方案與價格（送官方審核）',ic:'🏷️',bg:'#DCEAF2'},
@@ -1249,6 +1254,7 @@ async function enterGuide(d){
   loadGuideLocs();
   loadGuideCaps();
   loadGuideSettings();
+  loadGuideCats();
   // 我的方案：自設＋送審
   (function(){
     var addBtn=$('#g-plan-add'), li=$('#g-plan-label'), pi=$('#g-plan-price'), ui=$('#g-plan-unit'), qi=$('#g-plan-qty');
@@ -1511,6 +1517,17 @@ async function loadGuideSettings(){
       try{ var x=await db.rpc('set_my_remind_cfg',{p_cfg:nc}); if(x.error) throw new Error(x.error.message); }catch(e){ alert('沒有存成功：'+(e.message||'')); }
       loadGuideSettings(); }; });
   }
+}
+// 我的分類：下拉選、清單沒有的選「其他」自己填（畫面在 cat-ui.js，跟我的後台同一個；SQL：my_guide_services、set_my_services）
+async function loadGuideCats(){
+  var wrap=$('#gi-cats-wrap'), host=$('#gi-cats'); if(!wrap || !host || !window.RWCats) return;
+  var cur=null; try{ var r=await db.rpc('my_guide_services'); if(!r.error) cur=Array.isArray(r.data)?r.data:[]; }catch(e){}
+  if(cur===null){ wrap.style.display='none'; return; }   // 還沒建 SQL
+  var extra=[]; try{ var pg=await db.from('public_guides').select('services'); (pg&&pg.data||[]).forEach(function(g){ (g.services||[]).forEach(function(c){ if(extra.indexOf(c)<0) extra.push(c); }); }); }catch(e){}
+  wrap.style.display='block';
+  RWCats.mount(host,{value:cur, extra:extra, save:async function(list){
+    var x=await db.rpc('set_my_services',{p_services:list}); if(x.error) throw new Error(/could not find the function/i.test(x.error.message||'')?'請先請官方更新系統（SQL）':'存檔失敗');
+    if(x.data===false) throw new Error('找不到你的引路人資料'); }});
 }
 // 提醒客人：提醒結帳／提醒預約下一堂／自己寫（SQL：guide_remind_customer；客人要是會員才收得到）
 var GCUST=[];
