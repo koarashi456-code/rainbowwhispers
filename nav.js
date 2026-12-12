@@ -67,6 +67,24 @@ document.addEventListener('click',function(e){
 (function(){ function go(){ if(location.hash==='#draw') window.rwDraw(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   window.addEventListener('hashchange',go); })();
+// 每日星座運勢（大家都能看）：首頁分類、選單的「星座運勢」或網址 #horo 打開（用到才載 horoscope.js）
+window.rwHoro=function(){
+  if(window.RWHoro) return window.RWHoro.open();
+  if(window._rwHoroLoading) return; window._rwHoroLoading=true;
+  var s=document.createElement('script'); s.src='horoscope.js?v=20261212a';
+  s.onload=function(){ window._rwHoroLoading=false; if(window.RWHoro) window.RWHoro.open(); };
+  s.onerror=function(){ window._rwHoroLoading=false; };
+  document.head.appendChild(s);
+};
+document.addEventListener('click',function(e){
+  var a=e.target.closest && e.target.closest('[data-horo]'); if(!a) return;
+  e.preventDefault();
+  var cb=document.querySelector('.rw-burger-cb'); if(cb && cb.checked){ cb.checked=false; try{ cb.dispatchEvent(new Event('change')); }catch(_){} }
+  window.rwHoro();
+});
+(function(){ function go(){ if(location.hash==='#horo') window.rwHoro(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+  window.addEventListener('hashchange',go); })();
 
 // 引路人只給會員看：沒登入的人點到引路人（介紹頁、預約頁的引路人），先請他登入／註冊；免費測驗、商品不用登入
 (function(){
@@ -137,6 +155,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
     var mb=document.createElement('a'); mb.className='rw-mbtn'; mb.href='account.html'; mb.textContent=(window.rwMemberToken&&window.rwMemberToken())?'會員':'登入／註冊';
     var cb=navIn.querySelector('.rw-burger-cb');
     var lk=navIn.querySelector('.rw-links'); if(lk && !lk.querySelector('[data-draw]')){ var dr=document.createElement('a'); dr.href='#draw'; dr.setAttribute('data-draw',''); dr.textContent='每日一抽'; var t=lk.querySelector('a[href="tests.html"]'); lk.insertBefore(dr, t?t.nextSibling:lk.firstChild); }
+    if(lk && !lk.querySelector('[data-horo]')){ var hz=document.createElement('a'); hz.href='#horo'; hz.setAttribute('data-horo',''); hz.textContent='星座運勢'; var d0=lk.querySelector('[data-draw]'); lk.insertBefore(hz, d0?d0.nextSibling:lk.firstChild); }
     // 「全部地區」只放在首頁（搜尋用首頁內容裡的搜尋框）
     if(home) navIn.insertBefore(ar, br?br.nextSibling:navIn.firstChild);
     navIn.insertBefore(sp, cb); navIn.appendChild(mb);   // 小鈴鐺、💬 之後會插在 cb 前面

@@ -134,6 +134,8 @@
   .gx-l{font-size:12.5px;color:var(--soft);font-weight:500;margin:2px 0 6px}.gx-l span{font-weight:400}
   .grole{font:inherit;font-size:13px;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer;margin:0 5px 5px 0}
   .grole.on{background:var(--brush);border-color:var(--brush);color:#fff}
+  .gcat{min-height:36px}
+  .gcat-add{display:flex;gap:8px;align-items:center;margin-top:6px}.gcat-add .in{flex:1;min-width:0}.gcat-add .grole{margin:0;min-height:40px;white-space:nowrap}.gcat-msg{display:block;min-height:1.4em;margin-top:4px;font-size:12.5px}
   .gcap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ink)}.gcap input{width:72px;text-align:center}
   .gloc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
   .gloc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.gloc-top b{font-size:13px;color:var(--brush)}
@@ -1267,6 +1269,7 @@ function guideCard(g){
       '<span class="grs'+(pend?' warn':'')+'">'+(pend?pend+' 個方案待審':st.n?'預約 '+st.n:'')+'</span>'+guideBadge(g)+'<button type="button" class="g-editbtn" data-gedit aria-label="編輯引路人資料" title="編輯資料"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5 5.3 15.6 15.8 5.1a1.8 1.8 0 0 1 2.6 0l.5.5a1.8 1.8 0 0 1 0 2.6L8.4 18.7z"/><path d="M13.8 7.1l3.1 3.1"/></svg></button><span class="ggo">›</span></div>'+
     '<div class="cbody">'+
     '<div class="cd-meta"><span>'+(jd?jd+' 加入・':'')+(g.portal_enabled?'已開通引路人後台':'還沒開通引路人後台')+'</span><button type="button" class="gp-rm" data-gp-del hidden>移除大頭照</button><span class="gp-msg" data-gp-msg></span><button type="button" class="a-chat" data-gchat>💬 私訊</button></div>'+
+    fold('cat','分類',esc((g.services||[]).join('、')||'還沒選'),guideCatsHtml(g))+
     fold('pay','交易結算',st.n?'有效 '+st.n+' 筆・'+money(st.amt):'還沒有交易',guideSettleHtml(g))+
     '<div class="gloc-box">'+
       '<button type="button" class="gloc-tog cd-tog" data-gloc-tog aria-expanded="false">服務地點（實體）<span data-gloc-hint>點開 ▾</span></button>'+
@@ -1307,7 +1310,6 @@ function guideCard(g){
       fr('電話','<input class="in" data-f="phone" value="'+esc(g.phone)+'" placeholder="09__ ___ ___">')+
       fr('信箱','<input class="in" data-f="email" value="'+esc(g.email)+'" placeholder="you@mail.com">')+
       fr('服務方式','<input class="in" data-f="service_mode" value="'+esc(g.service_mode)+'" placeholder="線上／實體">')+
-      fr('服務項目','<input class="in" data-f="services" value="'+esc((g.services||[]).join(', '))+'" placeholder="例：塔羅, 占星, 八字">')+
       fr('粉絲專頁','<input class="in" data-f="fanpage" value="'+esc(g.fanpage)+'" placeholder="FB／IG 連結">')+
       fr('視訊軟體','<select class="in" data-f="video_app"><option value="">不提供線上</option>'+['Google Meet','Zoom'].map(function(x){ return '<option'+(g.video_app===x?' selected':'')+'>'+x+'</option>'; }).join('')+'</select>')+
       fr('視訊連結','<input class="in" data-f="video_link" value="'+esc(g.video_link)+'" placeholder="https://meet.google.com/…（不公開）">')+
@@ -1576,9 +1578,45 @@ function bindGuideRolesCaps(el,id){
     });
   });
 }
+/* ===== 引路人分類（存在 guides.services）：勾了就顯示在引路人介紹頁；首頁、預約頁的分類篩選也用這份，所以用勾的、名字才會一致 ===== */
+var GCATS=['彩虹卡','塔羅','占星','八字','紫微斗數','易經','生命靈數','脈輪能量','元辰宮','風水擇日','能量調頻'];   // 跟申請表的「擅長領域」用同樣的名字
+function allGuideCats(){ var L=GCATS.slice(); GUIDES.forEach(function(g){ (g.services||[]).forEach(function(c){ c=String(c||'').trim(); if(c && L.indexOf(c)<0) L.push(c); }); }); return L; }
+function guideCatChips(g){ var mine=g.services||[];
+  return allGuideCats().map(function(c){ var on=mine.indexOf(c)>=0; return '<button type="button" class="grole gcat'+(on?' on':'')+'" data-gcat="'+esc(c)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(c)+'</button>'; }).join(''); }
+function guideCatsHtml(g){
+  return '<div class="gx-box">'+
+    '<div class="gx-l">勾選這位引路人的分類 <span>（勾了馬上顯示在引路人介紹；首頁、預約頁點分類也會找到他）</span></div>'+
+    '<div data-gcat-list>'+guideCatChips(g)+'</div>'+
+    '<div class="gcat-add"><input class="in" data-gcat-new maxlength="12" placeholder="清單沒有的分類，例：頌缽" aria-label="新增分類"><button type="button" class="grole" data-gcat-add>＋ 加入</button></div>'+
+    '<div class="saved gcat-msg" data-gcat-msg aria-live="polite"></div>'+
+  '</div>';
+}
+function bindGuideCats(el,id){
+  var box=el.querySelector('[data-gtog-box="cat"]'); if(!box) return;
+  function msg(t,c){ var s=box.querySelector('[data-gcat-msg]'); if(!s) return; s.textContent=t; s.style.color=c||'var(--soft)'; if(c==='#4F8E6E') setTimeout(function(){ if(s.textContent===t) s.textContent=''; },1400); }
+  async function save(list){
+    var order=allGuideCats().concat(list); list=list.filter(function(c,i){ return list.indexOf(c)===i; }).sort(function(a,b){ return order.indexOf(a)-order.indexOf(b); });
+    msg('儲存中…'); var r=await db.from('guides').update({services:list}).eq('id',id);
+    if(r.error){ msg('存檔失敗','#C0506A'); return false; }
+    var g=guideById(id); if(g) g.services=list; msg('分類已儲存','#4F8E6E');
+    box.querySelector('[data-gcat-list]').innerHTML=guideCatChips(g||{services:list});
+    var sp=el.querySelector('[data-gtog="cat"] span'); if(sp) sp.textContent=(list.join('、')||'還沒選')+'・'+(box.hidden?'點開 ▾':'收起 ▴');
+    return true;
+  }
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('[data-gcat]'); if(b){ e.stopPropagation(); var g=guideById(id)||{}, cur=(g.services||[]).slice(), c=b.getAttribute('data-gcat'), i=cur.indexOf(c); if(i>=0) cur.splice(i,1); else cur.push(c); save(cur); return; }
+    if(e.target.closest('[data-gcat-add]')){ e.stopPropagation(); add(); }
+  });
+  var inp=box.querySelector('[data-gcat-new]');
+  function add(){ var v=inp.value.split(/[,，、\s]+/).map(function(x){ return x.trim(); }).filter(Boolean); if(!v.length){ inp.focus(); return; }
+    var g=guideById(id)||{}, cur=(g.services||[]).slice(); v.forEach(function(c){ if(cur.indexOf(c)<0) cur.push(c); });
+    save(cur).then(function(ok){ if(ok) inp.value=''; }); }
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+}
 function bindGuides(){
   document.querySelectorAll('#glist .cust').forEach(function(el){
     var id=el.getAttribute('data-id');
+    bindGuideCats(el,id);
     var gcb=el.querySelector('[data-gchat]');   // 官方私訊這位引路人
     if(gcb) gcb.onclick=function(e){ e.stopPropagation(); var g=guideById(id); openAChat({role:'admin_g', id:id, name:(g&&g.name)||'引路人'}); };
     bindGuidePlans(el);
@@ -2689,6 +2727,6 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261207e"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
+<script src="nav.js?v=20261212a"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
 </body>
 </html>

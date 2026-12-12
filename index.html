@@ -137,7 +137,7 @@
       <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
     </div>
   </div></nav>
-  <script src="nav.js?v=20261207e"></script>
+  <script src="nav.js?v=20261212a"></script>
 
   <label class="hn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="hn-q" type="search" placeholder="搜尋引路人、服務（塔羅、彩虹卡…）" aria-label="搜尋引路人或服務"></label>
 
@@ -205,10 +205,12 @@
     {t:'生命靈數',ic:'n',bg:'#FBE7CC',st:'#A5643A',go:'numerology.html'},
     {t:'脈輪能量',ic:'o',bg:'#D8ECDF',st:'#3F7A5E',go:'chakra.html'},
     {t:'線上諮詢',ic:'v',bg:'#E3EEF6',st:'#4F7392',online:1},
-    {t:'療癒小物',ic:'g',bg:'#F1EBDD',st:'#8A6A44',go:'booking.html#shop'}
+    {t:'療癒小物',ic:'g',bg:'#F1EBDD',st:'#8A6A44',go:'booking.html#shop'},
+    {t:'星座運勢',ic:'z',bg:'#E4E3F6',st:'#5B5FA6',go:'#horo',horo:1}
   ];
+  CI.z='<circle cx="5.5" cy="16.5" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="18" cy="12" r="1.5"/><path d="m6.3 15.2 3.4-5.9M11.9 8.7l4.8 2.6"/><path d="M17 3.5c.3 1.3.9 1.9 2.2 2.2-1.3.3-1.9.9-2.2 2.2-.3-1.3-.9-1.9-2.2-2.2 1.3-.3 1.9-.9 2.2-2.2Z"/>';
   $('#hn-cats').innerHTML=CATS.map(function(c,i){ var inner='<i style="background:'+c.bg+'"><svg viewBox="0 0 24 24" stroke="'+c.st+'">'+CI[c.ic]+'</svg></i>'+c.t;
-    return c.go?'<a class="hn-cat" href="'+c.go+'">'+inner+'</a>':'<button type="button" class="hn-cat" data-cat="'+i+'">'+inner+'</button>'; }).join('');
+    return c.go?'<a class="hn-cat" href="'+c.go+'"'+(c.horo?' data-horo':'')+'>'+inner+'</a>':'<button type="button" class="hn-cat" data-cat="'+i+'">'+inner+'</button>'; }).join('');
 
   // 大圖卡頁數
   var bns=$('#hn-bns'), pg=$('#hn-pg'), nb=bns.children.length;
@@ -233,7 +235,7 @@
       (g.price?'<div class="pr">'+money(g.price)+'<small>起</small></div>':'')+'</a>';
   }
   function match(g){
-    if(F.svc && (g.services||[]).indexOf(F.svc)<0) return false;
+    if(F.svc && !(g.services||[]).some(function(x){ return String(x).indexOf(F.svc)===0; })) return false;   // 「紫微」也找得到「紫微斗數」
     if(F.online && !isOn(g)) return false;
     if(F.area && counties(g).indexOf(F.area)<0) return false;
     if(F.q){ var s=[g.name,(g.services||[]).join(' '),g.region,g.service_mode].join(' ').toLowerCase(); if(s.indexOf(F.q)<0) return false; }
