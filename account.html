@@ -399,10 +399,13 @@
   .gcd-chat{font:inherit;font-size:13px;font-weight:600;color:var(--brush);background:#fff;border:1.5px solid #E6D7BF;border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer;white-space:nowrap}
   .gcd-chat:active,.gcd-head .grm-btn:active{opacity:.7}
   .gcd-head .grm-btn{align-self:flex-start;margin-top:2px}
-  .gcd-stats{display:flex;gap:6px;margin:8px 0 2px}
-  .gcd-stats div{flex:1;background:#F4EAD4;border-radius:10px;padding:5px 6px;text-align:center}
-  .gcd-stats small{display:block;font-size:10.5px;color:var(--soft)}
-  .gcd-stats b{font-size:14px;color:var(--brush);font-variant-numeric:tabular-nums}
+  .gcd-sum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin:8px 0 2px;padding:8px 14px;background:#F4EAD4;border-radius:10px;font-size:13.5px;color:#6A5741}   /* 一行：累積消費／預約／課程剩＋查看紀錄（跟總後台一樣） */
+  .gcd-sum b{color:var(--brush);font-weight:600;font-variant-numeric:tabular-nums;margin-left:3px}
+  .gcd-sum .gcd-rec{font:inherit;font-size:13.5px;color:var(--brush);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline}.gcd-sum .rnone{font-size:12.5px;color:#A89A82}
+  @media(max-width:640px){ .gcd-sum{gap:4px 10px;padding:8px 10px;font-size:12.5px} .gcd-sum .gcd-rec{font-size:12.5px} .gcd-sum b{margin-left:2px} }
+  #gr-mask{z-index:195}   /* 消費紀錄框：在預約明細框（200）下面，點一筆時明細蓋在上面 */
+  .gr-sub{font-size:12.5px;color:var(--soft);margin:2px 0 10px}
+  #gr-box .gc-olist{margin-top:0}
   .gc-card .gc-tog{margin-top:10px}.gc-tog.off{cursor:default}
   .gc-pkgs{margin-top:8px}.gc-pkgs[hidden]{display:none}
   .gcd-fields{margin-top:6px}
@@ -666,6 +669,7 @@
 
 <!-- 預約／購買明細（放在頁面最外層，從交易紀錄或客戶管理點開都看得到） -->
 <div class="gs-mask" id="gs-mask"><div class="gs-box" id="gs-box" role="dialog" aria-label="預約明細"></div></div>
+<div class="gs-mask" id="gr-mask"><div class="gs-box" id="gr-box" role="dialog" aria-modal="true" aria-label="消費紀錄"></div></div>
 
 <footer class="rw-footer">
   <div class="rw-brand2 rw-serif">彩之語</div>
@@ -1077,7 +1081,7 @@ function openGuideCustomer(contact,name){
     var box=$('#g-members'); var rows=box?Array.prototype.slice.call(box.querySelectorAll('.gx')):[];
     var c=String(contact||'').toLowerCase().trim(), n=String(name||'').toLowerCase().trim();
     var row=rows.filter(function(r){ var s=r.getAttribute('data-search')||''; return c && s.indexOf(c)>=0; })[0] || rows.filter(function(r){ var s=(r.getAttribute('data-search')||'')+' '+r.textContent.toLowerCase(); return n && s.indexOf(n)>=0; })[0];
-    if(row){ var b=row.querySelector('.gx-sum'); if(b) b.click(); var t=row.querySelector('.gc-tog:not(.off):not([data-pktog])'); if(t) gcTog(t,true); return; }
+    if(row){ grClose(); var b=row.querySelector('.gx-sum'); if(b) b.click(); return; }
     if(++tries<20) setTimeout(find,150);
   })();
 }
@@ -1185,9 +1189,8 @@ async function loadGuideCustomers(){
         +'<span class="gcd-s">'+(mail?escA(mail):m.contact?escA(m.contact):'<span style="color:#B5A88E">沒有留聯絡方式</span>')+'</span></span>'
         +'<button type="button" class="grm-btn" data-remind="'+escA(m.id)+'">🔔 提醒</button></div>'
       +'<div class="gcd-meta"><span>'+gcMeta(m)+'</span>'+(uid?'<button type="button" class="gcd-chat" data-gcchat="'+escA(uid)+'">💬 私訊</button>':'')+'</div>'
-      +'<div class="gcd-stats"><div><small>累積消費</small><b>'+money(m.spend)+'</b></div><div><small>預約</small><b>'+(m.bookings||0)+' 筆</b></div><div><small>課程剩</small><b data-pkrem>0 堂</b></div></div>'
-      +(orders?'<button type="button" class="gc-tog" aria-expanded="false">消費紀錄 <span data-hint="'+nOrd+' 筆">'+nOrd+' 筆・點開 ▾</span></button><div class="olist gc-olist nb-list" hidden>'+orders+'</div>'
-        :'<div class="gc-tog off">消費紀錄 <span>還沒有紀錄</span></div>')
+      +'<div class="gcd-sum" data-spend="'+(Number(m.spend)||0)+'" data-n="'+nOrd+'"><span>累積消費<b>'+money(m.spend)+'</b></span><span>預約<b>'+(m.bookings||0)+' 筆</b></span><span>課程剩<b data-pkrem>0 堂</b></span>'
+        +(orders?'<button type="button" class="gcd-rec" data-gcrec>查看紀錄</button><template class="gc-recsrc">'+orders+'</template>':'<span class="rnone">還沒有紀錄</span>')+'</div>'
       +'<div class="gc-pkslot"></div>'
       +'<div class="gcd-fields">'
         +fr('姓名',val(m.name))
@@ -1248,9 +1251,25 @@ window.addEventListener('rw-cust-updated',function(e){ var d=e.detail||{}; if(!d
     if(d.note!==undefined){ var ta=card.querySelector('.gc-note'); if(ta && document.activeElement!==ta) ta.value=d.note; }
   });
 });
-// 客戶明細裡的消費紀錄：平常收起來，點「消費紀錄」展開；點一筆打開跟交易紀錄一樣的明細
+// 客戶明細裡的收合列（套裝課程）：點一下展開／收起
 function gcTog(t,open){ var l=t.nextElementSibling; if(!l) return; if(open==null) open=l.hidden; l.hidden=!open; t.setAttribute('aria-expanded',open?'true':'false'); var s=t.querySelector('span'); if(s) s.textContent=open?'收起 ▴':s.getAttribute('data-hint')+'・點開 ▾'; }
-(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); if(t.hasAttribute('data-pktog')){ var cd=t.closest('.gc-card'); if(cd) GPK_OPEN[cd.getAttribute('data-cid')]=t.getAttribute('aria-expanded')==='true'; } return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(!b) return; var ref=b.getAttribute('data-ref'); if(!ref) return; if(!GORD.length) await loadGuideOrders(); for(var j=0;j<GORD.length;j++){ if(GORD[j].order_ref===ref){ openGOrder(j); return; } } }); })();
+// 「查看紀錄」：跳出框框列出這位客人的消費紀錄；點一筆打開預約明細（蓋在上面，關掉回到紀錄）
+async function gcOpenRef(ref){ if(!ref) return; if(!GORD.length) await loadGuideOrders(); for(var j=0;j<GORD.length;j++){ if(GORD[j].order_ref===ref){ openGOrder(j); return; } } }
+function grOpen(card){
+  var m=$('#gr-mask'), b=$('#gr-box'); if(!m||!b||!card) return;
+  var src=card.querySelector('.gc-recsrc'), sm=card.querySelector('.gcd-sum'), nm=card.querySelector('.gc-dname');
+  b.innerHTML='<div class="gs-top"><span class="gs-h">消費紀錄</span><button type="button" class="gs-x" data-grx aria-label="關閉">×</button></div>'
+    +'<div class="gr-sub">'+(nm?escA(nm.textContent.trim())+'・':'')+'共 '+(sm?sm.getAttribute('data-n'):0)+' 筆・累積消費 '+money(sm?Number(sm.getAttribute('data-spend')):0)+'・點一筆看明細</div>'
+    +'<div class="olist gc-olist nb-list">'+(src?src.innerHTML:'')+'</div>';
+  b.querySelector('[data-grx]').onclick=grClose;
+  m.classList.add('on'); document.body.style.overflow='hidden'; b.scrollTop=0;
+}
+function grClose(){ var m=$('#gr-mask'); if(m && m.classList.contains('on')){ m.classList.remove('on'); document.body.style.overflow=''; } }
+(function(){ var m=document.getElementById('gr-mask'); if(!m) return;
+  m.addEventListener('click',function(e){ if(e.target===m){ grClose(); return; } var r=e.target.closest('.gc-orow'); if(r) gcOpenRef(r.getAttribute('data-ref')); });
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; var g=$('#gs-mask'); if(g && g.classList.contains('on')) return; grClose(); },true);   // 預約明細開著時 Esc 先關明細
+})();
+(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var rc=e.target.closest('[data-gcrec]'); if(rc){ grOpen(rc.closest('.gc-card')); return; } var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); if(t.hasAttribute('data-pktog')){ var cd=t.closest('.gc-card'); if(cd) GPK_OPEN[cd.getAttribute('data-cid')]=t.getAttribute('aria-expanded')==='true'; } return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(b) gcOpenRef(b.getAttribute('data-ref')); }); })();
 // 引路人後台：客人的套裝課程（SQL：my_guide_packages、package_adjust；畫面在 course-ui.js）
 var GPKGS=[], GPK_OPEN={};
 async function loadGuidePkgs(){
