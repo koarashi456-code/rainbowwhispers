@@ -369,7 +369,13 @@
   @media(hover:hover){ .ct-pill:hover{background:#F4EAD4} }
   .ct-none{font-size:12px;color:#B5A88E}
   .ct-list.ct-top{margin:2px 0 10px}
-  #list .cd-fields .cd-pkgs{grid-column:1/-1}#list .cd-fields .cd-pkgs:empty{display:none}#list .cd-fields .cd-pkgs .cd-tog{margin-top:8px}#list .cd-fields .cd-pkgs+.cd-fr{margin-top:6px}
+  #list .cd-fields .cd-pkgs{display:contents}#list .cd-fields .cd-pkbox{grid-column:1/-1;margin:6px 0 2px}  /* 課程：跟其他欄位一樣一列；電腦版排在「地區」右邊，點開的課程卡片整排寬 */
+  .cust .cd-fr .cd-pkbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer;color:var(--ink)}
+  .cust .cd-fr .cd-pkbtn b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cust .cd-fr .cd-pkbtn i{font-style:normal;font-size:11px;color:#B49A72;flex:none}
+  .cust .cd-fr .cd-pkbtn.open{border-color:#C9A7DE;background:#fff}
+  .cust .cd-fr .cd-pkbtn.none{cursor:default;color:#B5A88E;display:flex;align-items:center}
+  @media (hover:none) and (pointer:coarse){ .cust .cd-fr .cd-pkbtn{font-size:16px!important} }  /* 手機平板：跟其他輸入框一樣大（style.css 觸控裝置輸入框都是 16px） */
   #list .cust:not(.collapsed) .cright{display:none}
   #list .cust.m-open .cgo{display:none}
   @media(min-width:760px){ #list .cd-fields{display:grid;grid-template-columns:1fr 1fr;column-gap:20px} #list .cd-fr.top{grid-column:1/-1} }
@@ -1164,14 +1170,14 @@ function card(c){
   '</div>';
 }
 // 客人的套裝課程（SQL：admin_packages、package_adjust、admin_transfer_package；畫面在 course-ui.js）
-// 套裝課程：跟其他區塊一樣收合，點「套裝課程」才往下打開（按了記錄一堂等等之後保持打開）
+// 套裝課程：跟其他欄位一樣一列「課程」，點框框才往下打開課程卡片（按了記錄一堂等等之後保持打開）
 var CPK_OPEN={};
-function custPkgsHtml(cid){ if(!window.RWCourse) return ''; var L=PKGS.filter(function(k){ return k.customer_id===cid; }); if(!L.length) return ''; var rem=L.reduce(function(a,k){ return a+(Number(k.remaining)||0); },0), op=!!CPK_OPEN[cid];
-  return '<button type="button" class="cd-tog'+(op?' open':'')+'" data-pktog aria-expanded="'+op+'">套裝課程 <span>'+L.length+' 個・剩 '+rem+' 堂・'+(op?'收起 ▴':'點開 ▾')+'</span></button><div class="cd-pkbox"'+(op?'':' hidden')+'>'+L.map(function(k){ return RWCourse.card(k,'admin'); }).join('')+'</div>'; }
+function custPkgsHtml(cid){ if(!window.RWCourse) return ''; var L=PKGS.filter(function(k){ return k.customer_id===cid; }); if(!L.length) return '<div class="cd-fr"><span>課程</span><span class="in cd-pkbtn none">沒有套裝課程</span></div>'; var rem=L.reduce(function(a,k){ return a+(Number(k.remaining)||0); },0), op=!!CPK_OPEN[cid];
+  return '<div class="cd-fr"><span>課程</span><button type="button" class="in cd-pkbtn'+(op?' open':'')+'" data-pktog aria-expanded="'+op+'" aria-label="套裝課程，點開看明細"><b>'+L.length+' 個・剩 '+rem+' 堂</b><i>'+(op?'▴':'▾')+'</i></button></div><div class="cd-pkbox"'+(op?'':' hidden')+'>'+L.map(function(k){ return RWCourse.card(k,'admin'); }).join('')+'</div>'; }
 async function reloadPkgs(){ try{ var pk=await db.rpc('admin_packages'); if(!pk.error && Array.isArray(pk.data)) PKGS=pk.data; }catch(e){} }
 function bindCustPkgs(el,cid){
   var box=el.querySelector('[data-cpk]'); if(!box || !window.RWCourse) return;
-  var tg=box.querySelector('[data-pktog]'); if(tg) tg.onclick=function(){ CPK_OPEN[cid]=!CPK_OPEN[cid]; if(!CPK_OPEN[cid]) delete CPK_OPEN[cid]; var op=!!CPK_OPEN[cid], pb=box.querySelector('.cd-pkbox'); pb.hidden=!op; tg.classList.toggle('open',op); tg.setAttribute('aria-expanded',op); tg.querySelector('span').textContent=tg.querySelector('span').textContent.replace(/(點開 ▾|收起 ▴)$/,op?'收起 ▴':'點開 ▾'); };
+  var tg=box.querySelector('[data-pktog]'); if(tg) tg.onclick=function(){ CPK_OPEN[cid]=!CPK_OPEN[cid]; if(!CPK_OPEN[cid]) delete CPK_OPEN[cid]; var op=!!CPK_OPEN[cid], pb=box.querySelector('.cd-pkbox'); pb.hidden=!op; tg.classList.toggle('open',op); tg.setAttribute('aria-expanded',op); tg.querySelector('i').textContent=op?'▴':'▾'; };
   RWCourse.bind(box,PKGS.filter(function(k){ return k.customer_id===cid; }),{
     adjust:async function(id,d,at){ var x=await db.rpc('package_adjust',{p_package_id:id,p_delta:d,p_at:at,p_note:null}); if(x.error) throw new Error(x.error.message); },
     refundDone:async function(id){ var x=await db.rpc('admin_complete_refund',{p_package_id:id}); if(x.error) throw new Error(x.error.message); },

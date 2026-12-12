@@ -409,7 +409,10 @@
   .gc-card .gc-tog{margin-top:10px}.gc-tog.off{cursor:default}
   .gc-pkgs{margin-top:8px}.gc-pkgs[hidden]{display:none}
   .gcd-fields{margin-top:6px}
-  .gcd-fields .gc-pkslot:empty{display:none}.gcd-fields .gc-pkslot .gc-tog{margin-top:8px}.gcd-fields .gc-pkslot+.gcd-fr{margin-top:6px}
+  .gcd-fields .gc-pkslot:empty{display:none}.gcd-fields .gc-pkslot .gc-pkgs{margin:6px 0 2px}
+  .gcd-pkbtn{font:inherit;font-size:13.5px;background:none;border:0;text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .gcd-pkbtn b{font-weight:400}.gcd-pkbtn i{font-style:normal;font-size:11px;color:#B49A72}
+  @media(hover:hover){ .gcd-pkbtn:hover b{text-decoration:underline;text-underline-offset:3px} }
   .gcd-fr{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #EFE3CE}
   .gcd-fr>span:first-child{flex:none;width:52px;font-size:12.5px;color:var(--soft)}
   .gcd-v{flex:1;min-width:0;font-size:13.5px;color:var(--ink);line-height:1.5;padding:5px 0;overflow-wrap:anywhere}
@@ -1270,7 +1273,7 @@ function grClose(){ var m=$('#gr-mask'); if(m && m.classList.contains('on')){ m.
   m.addEventListener('click',function(e){ if(e.target===m){ grClose(); return; } var r=e.target.closest('.gc-orow'); if(r) gcOpenRef(r.getAttribute('data-ref')); });
   document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; var g=$('#gs-mask'); if(g && g.classList.contains('on')) return; grClose(); },true);   // 預約明細開著時 Esc 先關明細
 })();
-(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var rc=e.target.closest('[data-gcrec]'); if(rc){ grOpen(rc.closest('.gc-card')); return; } var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); if(t.hasAttribute('data-pktog')){ var cd=t.closest('.gc-card'); if(cd) GPK_OPEN[cd.getAttribute('data-cid')]=t.getAttribute('aria-expanded')==='true'; } return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(b) gcOpenRef(b.getAttribute('data-ref')); }); })();
+(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var rc=e.target.closest('[data-gcrec]'); if(rc){ grOpen(rc.closest('.gc-card')); return; } var pt=e.target.closest('[data-pktog]'); if(pt){ var cd=pt.closest('.gc-card'), bx=cd&&cd.querySelector('.gc-pkgs'); if(!bx) return; var op=bx.hidden; bx.hidden=!op; pt.setAttribute('aria-expanded',op?'true':'false'); pt.classList.toggle('open',op); pt.querySelector('i').textContent=op?'▴':'▾'; GPK_OPEN[cd.getAttribute('data-cid')]=op; return; } var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(b) gcOpenRef(b.getAttribute('data-ref')); }); })();
 // 引路人後台：客人的套裝課程（SQL：my_guide_packages、package_adjust；畫面在 course-ui.js）
 var GPKGS=[], GPK_OPEN={};
 async function loadGuidePkgs(){
@@ -1280,11 +1283,10 @@ async function loadGuidePkgs(){
     var cid=card.getAttribute('data-cid'), L=GPKGS.filter(function(k){ return String(k.customer_id)===cid; });
     var rem=L.reduce(function(a,k){ return a+(Number(k.remaining)||0); },0), rb=card.querySelector('[data-pkrem]'); if(rb) rb.textContent=rem+' 堂';
     var slot=card.querySelector('.gc-pkslot'); if(!slot) return;
-    slot.innerHTML='';
-    if(!L.length) return;
-    // 跟總後台一樣收起來，點「套裝課程」才打開（按了記錄一堂等等之後保持打開）
-    var op=!!GPK_OPEN[cid], hint=L.length+' 個・剩 '+rem+' 堂';
-    slot.innerHTML='<button type="button" class="gc-tog" data-pktog aria-expanded="'+op+'">套裝課程 <span data-hint="'+hint+'">'+hint+'・'+(op?'收起 ▴':'點開 ▾')+'</span></button>'
+    // 跟其他欄位一樣一列「課程」，點了才往下打開課程卡片（按了記錄一堂等等之後保持打開）
+    if(!L.length){ slot.innerHTML='<div class="gcd-fr"><span>課程</span><span class="gcd-v none">沒有套裝課程</span></div>'; return; }
+    var op=!!GPK_OPEN[cid];
+    slot.innerHTML='<div class="gcd-fr"><span>課程</span><button type="button" class="gcd-v gcd-pkbtn'+(op?' open':'')+'" data-pktog aria-expanded="'+op+'" aria-label="套裝課程，點開看明細"><b>'+L.length+' 個・剩 '+rem+' 堂</b><i>'+(op?'▴':'▾')+'</i></button></div>'
       +'<div class="gc-pkgs"'+(op?'':' hidden')+'>'+L.map(function(k){ return RWCourse.card(k,'guide'); }).join('')+'</div>';
     var box=slot.querySelector('.gc-pkgs');
     RWCourse.bind(box,L,{adjust:async function(id,d,at){ var x=await db.rpc('package_adjust',{p_package_id:id,p_delta:d,p_at:at,p_note:null}); if(x.error) throw new Error(x.error.message); }, done:function(){ loadGuidePkgs(); }});
