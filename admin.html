@@ -264,7 +264,7 @@
   .gblock.collapsed .gitems{display:none}
   .chead{cursor:pointer}
   .a-edit{border:0;background:none;color:#B49AC8;font-size:14px;line-height:1;padding:3px 5px;margin:-3px 0;border-radius:7px;cursor:pointer;vertical-align:baseline}
-  .a-edit:hover{background:#F4ECF9}
+  @media(hover:hover){ .a-edit:hover{background:#F4ECF9} }   /* 手機點過不會一直留著底色 */
   .a-orig{font-weight:400;color:var(--soft);font-size:.9em}
   .a-alias{font:inherit;font-weight:600;font-size:14px;color:var(--ink);background:#fff;border:1.5px solid #C9A7DE;border-radius:7px;padding:3px 7px;outline:none;width:9em;max-width:60vw}
   .cust.collapsed .caret{transform:rotate(-90deg)}
@@ -356,11 +356,15 @@
   #list .cust.collapsed .a-edit{display:none}
   #list .cust:not(.collapsed) .cmain .t{white-space:normal;overflow:visible}
   .cmain .a-mail,.cmain .s.ts{display:none}   /* 打開明細：信箱放名字右邊，名字下面放測驗結果 */
-  #list .cust:not(.collapsed) .cmain .t{display:flex;align-items:baseline;gap:4px 8px;min-width:0}
+  #list .cust:not(.collapsed) .crow-h{align-items:flex-start;padding:14px 14px 10px}
+  #list .cust:not(.collapsed) .cav{margin-top:2px}
+  #list .cust:not(.collapsed) .cmain .t{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;min-width:0}
   #list .cust:not(.collapsed) .cmain .a-mail{display:block;flex:0 1 auto;min-width:0;font-size:12.5px;font-weight:400;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #list .cust:not(.collapsed) .cmain .s.cc{display:none}
-  #list .cust:not(.collapsed) .cmain .s.ts{display:block;white-space:normal;line-height:1.5;color:#6A5741}
-  .cmain .s.ts b{font-weight:600;color:var(--brush)}.cmain .s.ts .none{color:#B5A88E}.cmain .s.ts .ti{display:inline-block}
+  #list .cust:not(.collapsed) .cmain .s.ts{display:block;white-space:normal;margin-top:6px;line-height:1.5}
+  .cmain .s.ts .ti{display:flex;gap:10px;align-items:baseline;padding:1px 0}   /* 一種測驗一行，比較不擠 */
+  .cmain .s.ts .ti span{flex:none;width:4.5em;color:var(--soft)}.cmain .s.ts .ti b{flex:1;min-width:0;font-weight:600;color:var(--brush)}
+  .cmain .s.ts .none{color:#B5A88E}
   #list .cust:not(.collapsed) .cright{display:none}
   #list .cust.m-open .cgo{display:none}
   @media(min-width:760px){ #list .cd-fields{display:grid;grid-template-columns:1fr 1fr;column-gap:20px} #list .cd-fr.top{grid-column:1/-1} }
@@ -1067,13 +1071,13 @@ function render(){
   $('#list').innerHTML=rows.map(card).join('');
   bindCards();
 }
-// 客戶明細頭部：名字下面一行測驗結果（例：心靈導航 漫遊者・七大脈輪 太陽神經叢輪）
+// 客戶明細頭部：名字下面列測驗結果，一種一行（左邊測驗名、右邊結果）
 function custTestsLine(c){
   var tr=c.test_results||{}, keys=['心靈導航測驗','七大脈輪測驗','生命靈數'].filter(function(k){ return tr[k] && tr[k].result; });
   Object.keys(tr).forEach(function(k){ if(keys.indexOf(k)<0 && tr[k] && tr[k].result) keys.push(k); });
-  var L=keys.map(function(k){ return esc(k.replace('測驗',''))+' <b>'+esc(tr[k].result)+'</b>'; });
-  if(!L.length && c.result_type) L.push('心靈導航 <b>'+esc(c.result_type)+'</b>');
-  return L.length?L.map(function(x,i){ return '<span class="ti">'+x+(i<L.length-1?'・':'')+'</span>'; }).join(''):'<span class="none">還沒做過測驗</span>';   // 換行只在兩個測驗中間
+  var L=keys.map(function(k){ return '<span>'+esc(k.replace('測驗',''))+'</span><b>'+esc(tr[k].result)+'</b>'; });
+  if(!L.length && c.result_type) L.push('<span>心靈導航</span><b>'+esc(c.result_type)+'</b>');
+  return L.length?L.map(function(x){ return '<div class="ti">'+x+'</div>'; }).join(''):'<span class="none">還沒做過測驗</span>';   // 一種測驗一行
 }
 // 客戶明細：測驗結果（一種測驗一行＋配對條件），平常收起來
 function tdate(v){ var m=/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(String(v||'')); return m?(+m[2])+'/'+(+m[3]):esc(String(v||'')); }
