@@ -327,6 +327,7 @@
   .cr-kv span{flex:none;width:5.5em;color:var(--soft)}
   .cr-kv b{flex:1;min-width:0;font-weight:500;color:var(--ink);word-break:break-all}
   .cd-pkbox{margin-top:8px}
+  .gp-row{transition:background .4s}.gp-row.gp-hl{background:#F1E6F8;border-radius:8px}   /* 從小鈴鐺點進來：那個待審方案亮一下 */
   .cd-pk-h{font-size:12.5px;color:var(--soft);font-weight:500;margin:10px 0 6px}
   .xf-src{display:flex;flex-direction:column;gap:2px;background:#fff;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 12px;margin-top:10px}.xf-src b{color:var(--brush);font-size:14.5px}.xf-src span{font-size:12.5px;color:var(--soft)}
   .xf-list{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:220px;overflow:auto}
@@ -978,7 +979,7 @@ async function loadAll(){
   CAL_SLOTS=null;
   render(); renderGuides(); renderTx(); renderReport(); renderTrash(); renderShopOrders();
   if(activeTab==='cal') renderCal(true);
-  buildNotifs(ALL,GUIDES,TX,PKGS); startNotifPoll();
+  buildNotifs(ALL,GUIDES,TX,PKGS,GPLANS); startNotifPoll();
   rwAdminChatBadge(); if(!window._achatPoll) window._achatPoll=setInterval(rwAdminChatBadge,30000);
   // 從網站其他頁的 💬 按「打開客戶資料／引路人資料」過來（admin.html#cust=… / #guide=…）
   if(!window._achatHash){ window._achatHash=1; var hm=/^#(cust|guide)=(.+)$/.exec(location.hash||'');
@@ -1350,13 +1351,13 @@ function bindGuidePlans(el){
   el.querySelectorAll('.gp-row').forEach(function(row){
     var pid=row.getAttribute('data-pid');
     var ap=row.querySelector('[data-pappr]');
-    if(ap) ap.onchange=async function(){ var v=ap.checked; var r=await db.from('guide_plans').update({approved:v}).eq('id',pid); if(r.error){ alert('更新失敗：'+r.error.message); ap.checked=!v; return; } var p=GPLANS.find(function(x){return x.id===pid;}); if(p)p.approved=v; var lab=ap.parentNode; lab.style.color=v?'#4F8E6E':'#B07A2E'; if(ap.nextSibling) ap.nextSibling.textContent=' '+(v?'已核准':'核准'); };
+    if(ap) ap.onchange=async function(){ var v=ap.checked; var r=await db.from('guide_plans').update({approved:v}).eq('id',pid); if(r.error){ alert('更新失敗：'+r.error.message); ap.checked=!v; return; } var p=GPLANS.find(function(x){return x.id===pid;}); if(p)p.approved=v; pollNotif(); var lab=ap.parentNode; lab.style.color=v?'#4F8E6E':'#B07A2E'; if(ap.nextSibling) ap.nextSibling.textContent=' '+(v?'已核准':'核准'); };
     var pm=row.querySelector('[data-pmin]');
     if(pm) pm.onchange=async function(){ var n=pm.value.trim()===''?null:Math.round(Number(pm.value)); if(n!=null && !(n>=5 && n<=600)){ alert('時長請填 5～600 分鐘'); return; } var r=await db.from('guide_plans').update({minutes:n}).eq('id',pid); if(r.error){ alert('更新失敗：'+r.error.message+(/minutes/.test(r.error.message||'')?'（請先執行 SQL）':'')); return; } var p=GPLANS.find(function(x){return x.id===pid;}); if(p)p.minutes=n; };
     var ps=row.querySelector('[data-psess]');
     if(ps) ps.onchange=async function(){ var n=Number(ps.value)||0; var v=n>=2?Math.min(n,100):null; var r=await db.from('guide_plans').update({sessions:v}).eq('id',pid); if(r.error){ alert('更新失敗：'+r.error.message+(/sessions/.test(r.error.message||'')?'（請先執行套裝課程的 SQL）':'')); return; } var p=GPLANS.find(function(x){return x.id===pid;}); if(p)p.sessions=v; var g=guideById(id); var box=el.querySelector('.gplans'); if(g&&box){ box.outerHTML=guidePlansHtml(g); bindGuidePlans(el); } };
     var pd=row.querySelector('[data-pdel]');
-    if(pd) pd.onclick=async function(){ if(!confirm('刪除這個方案？'))return; var r=await db.from('guide_plans').update({deleted:true}).eq('id',pid); if(r.error){ alert('刪除失敗：'+r.error.message); return; } GPLANS=GPLANS.filter(function(x){return x.id!==pid;}); var g=guideById(id); var box=el.querySelector('.gplans'); if(g&&box){ box.outerHTML=guidePlansHtml(g); bindGuidePlans(el); } };
+    if(pd) pd.onclick=async function(){ if(!confirm('刪除這個方案？'))return; var r=await db.from('guide_plans').update({deleted:true}).eq('id',pid); if(r.error){ alert('刪除失敗：'+r.error.message); return; } GPLANS=GPLANS.filter(function(x){return x.id!==pid;}); pollNotif(); var g=guideById(id); var box=el.querySelector('.gplans'); if(g&&box){ box.outerHTML=guidePlansHtml(g); bindGuidePlans(el); } };
   });
   var addb=el.querySelector('.gp-add');
   if(addb) addb.onclick=async function(){
@@ -2317,8 +2318,21 @@ function relTime(s){
   if(diff<604800) return Math.floor(diff/86400)+' 天前';
   return (d.getMonth()+1)+'/'+d.getDate();
 }
-function buildNotifs(C,G,T,P){
+function buildNotifs(C,G,T,P,PL){
   var n=[];
+  // 引路人在自己的後台新增方案（guide_plans.approved=false）：等官方審核；核准後就不再列出
+  (PL||[]).forEach(function(p){
+    if(p.approved || p.deleted) return;
+    var g=(G||[]).find(function(x){return x.id===p.guide_id;}) || guideById(p.guide_id);
+    var u=String(p.unit||''), ss=Number(p.sessions)||0;
+    n.push({
+      kind:'plan', cat:'member', ts:p.created_at,
+      tag:'引路人新增方案', color:'#C9A7DE', tcolor:'#6E4F9E',
+      main:(g?esc(guideLabel(g)):'引路人')+'　·　'+esc(p.label||'方案'),
+      sub:money(p.price)+(u?'／'+esc(u):'')+(ss>=2?'　·　分 '+ss+' 次用':'')+'　·　待審核，點這裡到方案審核',
+      tab:'guides', id:p.guide_id, pid:p.id
+    });
+  });
   // 會員申請課程退費（SQL：course_packages.refund_status）
   (P||[]).forEach(function(k){
     if(k.refund_status!=='申請中' || k.deleted) return;
@@ -2390,7 +2404,7 @@ function renderPanel(prevSeen){
   if(!rows.length){ list.innerHTML='<div class="nempty">目前沒有'+(nFilter==='all'?'':'這類')+'通知</div>'; return; }
   list.innerHTML=rows.map(function(x){
     var isNew=prev && x.ts && new Date(x.ts)>new Date(prev);
-    return '<div class="nitem'+(isNew?' unread':'')+'" data-tab="'+x.tab+'" data-kind="'+x.kind+'" data-id="'+esc(x.id||'')+'">'+
+    return '<div class="nitem'+(isNew?' unread':'')+'" data-tab="'+x.tab+'" data-kind="'+x.kind+'" data-id="'+esc(x.id||'')+'"'+(x.pid?' data-pid="'+esc(x.pid)+'"':'')+'>'+
       '<span class="ndot" style="background:'+x.color+'"></span>'+
       '<div class="nbody"><div class="ntop"><span class="ntag" style="color:'+x.tcolor+'">'+x.tag+'</span><span class="ntime">'+relTime(x.ts)+'</span></div>'+
       '<div class="nmain">'+x.main+'</div>'+
@@ -2403,6 +2417,7 @@ function renderPanel(prevSeen){
       closeBell();
       var tb=document.querySelector('.tabbar [data-tab="'+tab+'"]'); if(tb) tb.click();
       if(kind==='guide'){ var gf=$('#g-filter'); if(gf){ gf.value='待申請'; renderGuides(); } }
+      if(kind==='plan'){ var pg=row.getAttribute('data-id'); if(pg && window.rwAdminOpenGuide){ window.rwAdminOpenGuide(pg); setTimeout(function(){ var b=document.querySelector('#glist .cust[data-id="'+pg+'"] [data-gtog="plan"]'); if(b && b.getAttribute('aria-expanded')!=='true') b.click(); var pr=b&&b.closest('.cust').querySelector('.gp-row[data-pid="'+row.getAttribute('data-pid')+'"]'); var to=pr||b; if(to) to.scrollIntoView({block:'center'}); if(pr){ pr.classList.add('gp-hl'); setTimeout(function(){ pr.classList.remove('gp-hl'); },2200); } },200); } }
       if(kind==='cancel'){ var tid=row.getAttribute('data-id'); if(tid) openTxDetail(tid); }
       if(kind==='refund'){ var cid=row.getAttribute('data-id'); setTimeout(function(){ var card=cid&&document.querySelector('#list .cust[data-id="'+cid+'"]'); if(!card) return; if(isM()) mOpenCard(card); else { card.classList.remove('collapsed'); card.scrollIntoView({block:'center'}); } },80); }
     };
@@ -2425,11 +2440,15 @@ async function pollNotif(){
       db.from('guides').select('id,name,services,pending,created_at,deleted').order('created_at',{ascending:false}).limit(80),
       db.from('transactions').select('*').order('created_at',{ascending:false}).limit(80),
       db.from('transactions').select('*').not('cancelled_at','is',null).order('cancelled_at',{ascending:false}).limit(30),
-      db.from('course_packages').select('id,customer_id,label,refund_status,refund_amount,refund_fee,refund_requested_at,deleted').not('refund_requested_at','is',null).order('refund_requested_at',{ascending:false}).limit(30)
+      db.from('course_packages').select('id,customer_id,label,refund_status,refund_amount,refund_fee,refund_requested_at,deleted').not('refund_requested_at','is',null).order('refund_requested_at',{ascending:false}).limit(30),
+      db.from('guide_plans').select('*').eq('approved',false).order('created_at',{ascending:false}).limit(30)
     ]);
     var nd=function(x){return !x.deleted;};
     var T=(res[2].data||[]).slice(); ((res[3]&&!res[3].error&&res[3].data)||[]).forEach(function(x){ if(!T.some(function(y){ return y.id===x.id; })) T.push(x); });
-    buildNotifs((res[0].data||[]).filter(nd),(res[1].data||[]).filter(nd),T.filter(nd),(res[4]&&!res[4].error&&res[4].data)||[]);
+    var PL=(res[5]&&!res[5].error&&res[5].data)?res[5].data:GPLANS;
+    // 新的方案也放進引路人管理（待審核數字、方案審核那一格跟著更新）
+    PL.forEach(function(p){ if(!p.deleted && !GPLANS.some(function(x){ return x.id===p.id; })) GPLANS.unshift(p); });
+    buildNotifs((res[0].data||[]).filter(nd),(res[1].data||[]).filter(nd),T.filter(nd),(res[4]&&!res[4].error&&res[4].data)||[],PL);
   }catch(e){}
 }
 function startNotifPoll(){ if(notifPollStarted) return; notifPollStarted=true; setInterval(pollNotif,45000); }
