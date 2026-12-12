@@ -299,7 +299,7 @@
   .grole{font:inherit;font-size:13.5px;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:6px 12px;cursor:pointer;margin:0 6px 6px 0;text-align:left;line-height:1.35}
   .grole small{display:block;font-size:11px;color:var(--soft)}.grole.on{background:var(--brush);border-color:var(--brush);color:#fff}.grole.on small{color:#EBDCC8}
   .gp-min{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--soft);margin-top:4px}
-  .gp-min select{font:inherit;font-size:12.5px;color:var(--ink);background:#fff;border:1.5px solid #EFE3CE;border-radius:8px;padding:2px 4px}
+  .gp-min select{font:inherit;font-size:12px;color:var(--ink);background:#fff;border:1.5px solid #EFE3CE;border-radius:8px;padding:1px 4px}
   .grm-btn{flex:none;font:inherit;font-size:13px;color:var(--brush);background:#fff;border:1.5px solid #E6D7BF;border-radius:999px;min-height:36px;padding:0 12px;cursor:pointer}
   .grm-opt{display:flex;gap:9px;align-items:flex-start;background:#fff;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 11px;margin-top:7px;cursor:pointer;text-align:left}
   .grm-opt.on{border-color:#C9A7DE;background:#FBF7FE}.grm-opt input{margin-top:5px}.grm-opt b{font-size:13.5px;color:var(--brush)}.grm-opt div{font-size:12px;color:var(--soft)}
@@ -426,12 +426,25 @@
   .gpage-back{font:inherit;font-size:14px;color:var(--soft);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
   .gpage-h{font-family:"Noto Serif TC",serif;font-size:18px;font-weight:600;color:var(--brush)}
   .gpage .gsec-lab{display:none}
-  /* 個人設定：我的介紹＋開放時間＋方案在同一頁，上面三個按鈕可以直接跳過去 */
-  .gset-jump{display:flex;gap:8px;margin:0 0 4px;flex-wrap:wrap}
-  .gset-jump button{flex:1;min-width:0;font:inherit;font-size:13.5px;font-weight:500;color:var(--brush);background:#fff;border:1.5px solid var(--line);border-radius:999px;min-height:40px;padding:0 10px;cursor:pointer;white-space:nowrap}
-  .gset-jump button:active{opacity:.7}
-  .gset-h{font-size:15px;font-weight:600;color:var(--brush);text-align:left;margin:26px 2px 8px;scroll-margin-top:84px}
-  .gset-h span{display:block;font-size:12px;font-weight:400;color:var(--soft);margin-top:2px}
+  /* 個人設定：上面三個按鈕切換（跟最上面「會員｜引路人」一樣的樣子），一次只看一段 */
+  .gset-tabs{display:flex;background:#F1E7D6;border-radius:999px;padding:3px;margin:0 0 12px}
+  .gset-tabs button{flex:1;min-width:0;font:inherit;font-size:13.5px;color:var(--soft);background:none;border:0;border-radius:999px;min-height:38px;padding:0 6px;cursor:pointer;white-space:nowrap}
+  .gset-tabs button.on{background:#fff;color:var(--brush);font-weight:600;box-shadow:0 3px 10px -4px rgba(120,90,60,.35)}
+  .gset-pane[hidden]{display:none}
+  .gset-d{font-size:12.5px;color:var(--soft);text-align:left;margin:0 2px 8px;line-height:1.6}
+  #gi-cats .rwc-msg:empty{display:none}   /* 分類框：沒有訊息時下面不要空一塊 */
+  /* 我的方案：一行一個（中間細線隔開），不要一張一張卡片 */
+  .gpl-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1E7D6;text-align:left}
+  .gpl-row:last-child{border-bottom:0}
+  .gpl-main{flex:1;min-width:0}
+  .gpl-t{font-size:14px;color:var(--ink);line-height:1.45}
+  .gpl-t .u{color:var(--soft);font-size:12.5px}
+  .gpl-t .pk{font-size:11px;color:#6E4F9E;background:#EAD9F2;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .gpl-s{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:var(--soft);margin-top:2px}
+  .gpl-s .gp-min{margin:0}
+  .gpl-st{flex:none;font-size:11px;border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .gpl-st.ok{color:#4F8E6E;background:#EAF4EC}.gpl-st.wait{color:#B07A2E;background:#FBF0DC}
+  .gpl .gp-del{flex:none;border:0;background:none;color:#C0506A;font:inherit;font-size:12.5px;cursor:pointer;padding:6px 2px;min-height:32px}
 </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -575,8 +588,9 @@
   </div>
 
   <div class="gsec-lab">個人設定</div>
-  <div class="gset-jump" role="navigation" aria-label="個人設定的段落"><button type="button" data-jump="gset-intro">我的介紹</button><button type="button" data-jump="gset-slots">開放時間</button><button type="button" data-jump="gset-plans">我的方案</button></div>
-  <div class="gset-h" id="gset-intro" style="margin-top:6px">我的介紹 <span>大頭照、自我介紹、角色、分類</span></div>
+  <div class="gset-tabs" role="tablist" aria-label="個人設定"><button type="button" role="tab" data-gset="intro" aria-selected="true" class="on">我的介紹</button><button type="button" role="tab" data-gset="slots" aria-selected="false">開放時間</button><button type="button" role="tab" data-gset="plans" aria-selected="false">分類・方案</button></div>
+  <div class="gset-pane" data-pane="intro" role="tabpanel">
+  <div class="gset-d">大頭照、自我介紹、角色（客人在你的引路人頁看得到）</div>
   <div class="gbox" style="padding:14px 16px">
     <div style="display:flex;align-items:center;gap:14px">
       <span style="flex:none;width:76px;height:76px;border-radius:50%;background:conic-gradient(from 160deg,#F6C9B9,#F8DEAC,#CAE6C4,#BCE0E7,#D4CBED,#F6C9B9);display:flex;align-items:center;justify-content:center">
@@ -597,18 +611,22 @@
       <div style="font-size:12.5px;color:var(--soft);margin:16px 0 6px">我是哪種角色？（測驗會用這個幫客人配對，最多選 2 個）</div>
       <div id="gi-roles"></div><div id="gi-rmsg" style="font-size:12px;min-height:1.2em"></div>
     </div>
-    <div id="gi-cats-wrap" style="display:none">
-      <div style="font-size:12.5px;color:var(--soft);margin:16px 0 6px">我的分類（顯示在你的引路人頁；客人在首頁、預約頁點分類也會找到你）</div>
-      <div id="gi-cats"></div>
-    </div>
   </div>
 
-  <div class="gset-h" id="gset-slots">我的開放時間 <span>排客人可以預約的時段</span></div>
+  </div>
+  <div class="gset-pane" data-pane="slots" role="tabpanel" hidden>
+  <div class="gset-d">排客人可以預約的時段</div>
   <div class="gplain"><div id="g-locs" style="display:none;margin-bottom:10px"></div><div id="g-caps" style="display:none;margin-bottom:10px"></div><div id="sl-editor"></div></div>
 
-  <div class="gset-h" id="gset-plans">我的方案 <span>服務方案與價格（送官方審核）</span></div>
-  <div class="gbox" style="padding:14px 16px">
-    <div id="g-plans" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+  <div class="gset-pane" data-pane="plans" role="tabpanel" hidden>
+  <div id="gi-cats-wrap" style="display:none">
+    <div class="gset-d">我的分類（顯示在你的引路人頁；客人在首頁、預約頁點分類也會找到你）</div>
+    <div class="gbox" style="padding:12px 14px;margin-bottom:16px"><div id="gi-cats"></div></div>
+  </div>
+  <div class="gset-d">我的方案（服務與價格，新增後送官方審核）</div>
+  <div class="gbox" style="padding:6px 14px 14px">
+    <div id="g-plans" class="gpl"></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
       <select id="g-plan-item" aria-label="方案項目" style="flex:1;min-width:150px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 10px;outline:none"><option value="">選項目</option></select>
       <input id="g-plan-price" type="number" min="0" placeholder="價格" style="width:90px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;padding:9px 13px;outline:none">
@@ -628,6 +646,7 @@
     <label id="g-plan-pkgrow" style="display:none;align-items:flex-start;gap:8px;margin-top:10px;font-size:13px;color:var(--ink);line-height:1.6;cursor:pointer;text-align:left"><input type="checkbox" id="g-plan-pkg" style="margin-top:4px"> <span><b style="color:var(--brush)">分次使用（套裝課程）</b><br><span style="color:var(--soft);font-size:12px" id="g-plan-pkgtip">客人付一次錢買好幾堂，之後每次預約扣 1 堂，系統幫你記用了幾堂、剩幾堂</span></span></label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span id="g-plan-msg" style="font-size:12px;color:#4F8E6E"></span></div>
     <div style="font-size:11.5px;color:var(--soft);margin-top:7px">新增的方案要等官方審核後，才會出現在你的預約頁讓客戶選擇。</div>
+  </div>
   </div>
 
   <div class="gsec-lab">報表</div>
@@ -900,7 +919,7 @@ function drawCalDetail(idx){
 })();
 // 引路人後台：條列選單 → 點進單一頁（不用下拉）
 var GMENU=[
-  {t:'個人設定',sub:'我的介紹、開放時間、方案',ic:'⚙️',bg:'#EAD9F2'},
+  {t:'個人設定',sub:'我的介紹、開放時間、分類・方案',ic:'⚙️',bg:'#EAD9F2'},
   {t:'我的行程',sub:'看哪天有預約、還有哪些時段開放',ic:'📅',bg:'#FBE7CC'},
   {t:'交易紀錄',sub:'每筆預約明細、確認客人有沒有來',ic:'🧾',bg:'#F4EAD4'},
   {t:'客戶管理',sub:'預約過你的客戶',ic:'👥',bg:'#E7DBF4'},
@@ -924,9 +943,15 @@ function setupGuideMenu(){
   }).join('');
   var first=gp.querySelector('.gpage'); gp.insertBefore(menu,first);
   menu.querySelectorAll('[data-go]').forEach(function(b){ b.onclick=function(){ openGuidePage(b.getAttribute('data-go')); }; });
-  // 個人設定：上面三個按鈕直接跳到「我的介紹／開放時間／我的方案」
-  gp.querySelectorAll('[data-jump]').forEach(function(b){ b.onclick=function(){ var t=document.getElementById(b.getAttribute('data-jump')); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }; });
+  // 個人設定：上面三個按鈕直接切換「我的介紹／開放時間／分類・方案」（不往下捲）
+  gp.querySelectorAll('[data-gset]').forEach(function(b){ b.onclick=function(){ gsetTab(b.getAttribute('data-gset')); }; });
   // 私訊不放這裡：右上角 💬 打開後切到「引路人」就是客人傳來的訊息
+}
+function gsetTab(k){
+  var gp=document.getElementById('guide-portal'); if(!gp) return;
+  gp.querySelectorAll('[data-gset]').forEach(function(b){ var on=b.getAttribute('data-gset')===k; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  gp.querySelectorAll('.gset-pane').forEach(function(p){ p.hidden=p.getAttribute('data-pane')!==k; });
+  var t=gp.querySelector('.gset-tabs'); if(t && t.getBoundingClientRect().top<0) window.scrollTo({top:Math.max(0,window.scrollY+t.getBoundingClientRect().top-12)});
 }
 function showGuideMenu(){
   var gp=document.getElementById('guide-portal'); if(!gp) return;
@@ -1367,14 +1392,12 @@ async function loadGuidePlans(){
   try{ var r=await db.rpc('my_plans_v2'); if(r.error) r=await db.rpc('my_plans'); if(!r.error && Array.isArray(r.data)) rows=r.data; }catch(e){}
   if(!rows.length){ box.innerHTML='<p class="gempty" style="margin:0">還沒有自訂方案。預約頁目前會顯示預設方案。</p>'; return; }
   box.innerHTML=rows.map(function(p){
-    var ok=!!p.approved;
-    var badge=ok
-      ? '<span style="font-size:11.5px;color:#4F8E6E;background:#EAF4EC;border-radius:999px;padding:2px 10px">已審核</span>'
-      : '<span style="font-size:11.5px;color:#B07A2E;background:#FBF0DC;border-radius:999px;padding:2px 10px">審核中</span>';
-    return '<div style="display:flex;align-items:center;gap:10px;background:#FBF6EC;border:1px solid #EFE3CE;border-radius:12px;padding:9px 13px">'+
-      '<div style="flex:1;min-width:0"><div style="font-size:14px;color:var(--ink)">'+escA(p.label)+(p.unit?(' <span style="color:var(--soft);font-size:12.5px">· '+escA(p.unit)+'</span>'):'')+(Number(p.sessions)>=2?' <span style="font-size:11px;color:#6E4F9E;background:#EAD9F2;border-radius:999px;padding:1px 8px;white-space:nowrap">分次使用</span>':'')+'</div><div style="font-size:12px;color:var(--soft);margin-top:1px">'+money(p.price)+(Number(p.sessions)>=2?'（平均每堂 '+money(Math.round(Number(p.price)/Number(p.sessions)))+'）':'')+'</div>'+gpMinHtml(p)+'</div>'+
-      badge+
-      '<button data-pid="'+p.id+'" class="gp-del" style="border:none;background:none;color:#C0506A;font-size:13px;cursor:pointer;padding:4px 6px">刪除</button>'+
+    var ok=!!p.approved, pk=Number(p.sessions)>=2;
+    return '<div class="gpl-row">'+
+      '<div class="gpl-main"><div class="gpl-t">'+escA(p.label)+(p.unit?' <span class="u">· '+escA(p.unit)+'</span>':'')+(pk?' <span class="pk" title="平均每堂 '+money(Math.round(Number(p.price)/Number(p.sessions)))+'">分次使用</span>':'')+'</div>'+
+        '<div class="gpl-s"><span>'+money(p.price)+'</span>'+gpMinHtml(p)+'</div></div>'+
+      '<span class="gpl-st '+(ok?'ok':'wait')+'">'+(ok?'已審核':'審核中')+'</span>'+
+      '<button data-pid="'+p.id+'" class="gp-del">刪除</button>'+
     '</div>';
   }).join('');
   Array.prototype.forEach.call(box.querySelectorAll('[data-pmin]'),function(sel){
@@ -1536,7 +1559,7 @@ function drawGuideCaps(){
         var u=Number(ds[k]), f=cd!=null && u+mn>cd*60, d=new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
         return '<div class="gcap-day"><b>'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD7[d.getDay()]+'）</b><span class="m"><i style="width:'+w(u,dScale)+'%"></i></span><span>'+(f?'<span class="gfull-b" style="margin:0">已滿</span>':hrs(u)+(cd!=null?' / '+cd:'')+' 小時')+'</span></div>'; }).join('');
     }
-    h+='<div style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.7">時數照方案時長算（在「個人設定 → 我的方案」可以改）；算已預約＋已完成＋未出席，客人取消的不算</div>'+
+    h+='<div style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.7">時數照方案時長算（在「個人設定 → 分類・方案」可以改）；算已預約＋已完成＋未出席，客人取消的不算</div>'+
       '<button type="button" class="gcap-save" id="cap-save">儲存上限</button><div id="cap-msg" style="font-size:12px;text-align:center;min-height:1.2em;margin-top:4px"></div></div>';
   }
   box.innerHTML=h;
