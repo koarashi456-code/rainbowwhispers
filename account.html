@@ -409,6 +409,7 @@
   .gc-card .gc-tog{margin-top:10px}.gc-tog.off{cursor:default}
   .gc-pkgs{margin-top:8px}.gc-pkgs[hidden]{display:none}
   .gcd-fields{margin-top:6px}
+  .gcd-fields .gc-pkslot:empty{display:none}.gcd-fields .gc-pkslot .gc-tog{margin-top:8px}.gcd-fields .gc-pkslot+.gcd-fr{margin-top:6px}
   .gcd-fr{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #EFE3CE}
   .gcd-fr>span:first-child{flex:none;width:52px;font-size:12.5px;color:var(--soft)}
   .gcd-v{flex:1;min-width:0;font-size:13.5px;color:var(--ink);line-height:1.5;padding:5px 0;overflow-wrap:anywhere}
@@ -1178,7 +1179,7 @@ async function loadGuideCustomers(){
     // 列表一行：姓名｜信箱（點進去才看次數、金額、課程、消費紀錄）
     var mail=[m.contact,m.email].filter(function(v){ return /@/.test(String(v||'')); })[0]||'';
     var sum='<span class="gx-main"><b><span class="gc-dname">'+gcName(m.alias,m.name)+'</span></b><small>'+(mail?escA(mail):'<span style="color:#B5A88E">沒有留信箱</span>')+'</small></span><span class="gx-go">›</span>';
-    // 明細：跟總後台「客戶明細」同一個版面（頭像＋名字＋信箱 → 日期＋按鈕 → 三格數字 → 消費紀錄／套裝課程 → 資料列）
+    // 明細：跟總後台「客戶明細」同一個版面（頭像＋名字＋信箱 → 日期＋按鈕 → 一行數字＋查看紀錄 → 資料列，套裝課程在備註上面）
     var uid=gcUid(m,TH), ini=Array.from(String(m.alias||m.name||'客').trim()||'客')[0];
     var fr=function(k,v,top){ return '<div class="gcd-fr'+(top?' top':'')+'"><span>'+k+'</span>'+v+'</div>'; };
     var val=function(v){ return v?'<span class="gcd-v">'+escA(v)+'</span>':'<span class="gcd-v none">—</span>'; };
@@ -1191,12 +1192,12 @@ async function loadGuideCustomers(){
       +'<div class="gcd-meta"><span>'+gcMeta(m)+'</span>'+(uid?'<button type="button" class="gcd-chat" data-gcchat="'+escA(uid)+'">💬 私訊</button>':'')+'</div>'
       +'<div class="gcd-sum" data-spend="'+(Number(m.spend)||0)+'" data-n="'+nOrd+'"><span>累積消費<b>'+money(m.spend)+'</b></span><span>預約<b>'+(m.bookings||0)+' 筆</b></span><span>課程剩<b data-pkrem>0 堂</b></span>'
         +(orders?'<button type="button" class="gcd-rec" data-gcrec>查看紀錄</button><template class="gc-recsrc">'+orders+'</template>':'<span class="rnone">還沒有紀錄</span>')+'</div>'
-      +'<div class="gc-pkslot"></div>'
       +'<div class="gcd-fields">'
         +fr('姓名',val(m.name))
         +fr(/@/.test(m.contact||'')?'信箱':'聯絡',val(m.contact))
         +fr('電話',val(m.phone))
         +fr('地區',val(m.area))
+        +'<div class="gc-pkslot"></div>'   // 套裝課程放在備註上面（跟總後台一樣）
         +fr('備註','<textarea class="gc-note" maxlength="1000" placeholder="只有你看得到，例：喜歡溫和陪伴…">'+escA(m.note||'')+'</textarea>',true)
       +'</div>'
       +'<div class="gcd-foot"><span>備註只有你看得到，打完會自動儲存</span><span class="gc-saved"></span></div></div>';
