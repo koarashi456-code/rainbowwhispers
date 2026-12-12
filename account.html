@@ -399,16 +399,20 @@
   .gcd-chat{font:inherit;font-size:13px;font-weight:600;color:var(--brush);background:#fff;border:1.5px solid #E6D7BF;border-radius:999px;min-height:36px;padding:0 14px;cursor:pointer;white-space:nowrap}
   .gcd-chat:active,.gcd-head .grm-btn:active{opacity:.7}
   .gcd-head .grm-btn{align-self:flex-start;margin-top:2px}
-  .gcd-sum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin:8px 0 2px;padding:8px 14px;background:#F4EAD4;border-radius:10px;font-size:13.5px;color:#6A5741}   /* 一行：累積消費／預約／課程剩＋查看紀錄（跟總後台一樣） */
+  .gcd-sum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin:6px 0 4px;padding:2px 0;font-size:13.5px;color:#6A5741}   /* 一行：累積消費／預約／課程剩＋查看紀錄（跟總後台一樣，不用框框） */
   .gcd-sum b{color:var(--brush);font-weight:600;font-variant-numeric:tabular-nums;margin-left:3px}
   .gcd-sum .gcd-rec{font:inherit;font-size:13.5px;color:var(--brush);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline}.gcd-sum .rnone{font-size:12.5px;color:#A89A82}
-  @media(max-width:640px){ .gcd-sum{gap:4px 10px;padding:8px 10px;font-size:12.5px} .gcd-sum .gcd-rec{font-size:12.5px} .gcd-sum b{margin-left:2px} }
+  @media(max-width:640px){ .gcd-sum{gap:4px 10px;font-size:12.5px} .gcd-sum .gcd-rec{font-size:12.5px} .gcd-sum b{margin-left:2px} }
   #gr-mask{z-index:195}   /* 消費紀錄框：在預約明細框（200）下面，點一筆時明細蓋在上面 */
   .gr-sub{font-size:12.5px;color:var(--soft);margin:2px 0 10px}
   #gr-box .gc-olist{margin-top:0}
   .gc-card .gc-tog{margin-top:10px}.gc-tog.off{cursor:default}
   .gc-pkgs{margin-top:8px}.gc-pkgs[hidden]{display:none}
   .gcd-fields{margin-top:6px}
+  .gcd-fields .gc-pkslot:empty{display:none}.gcd-fields .gc-pkslot .gc-pkgs{margin:6px 0 2px}
+  .gcd-pkbtn{font:inherit;font-size:13.5px;background:none;border:0;text-align:left;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .gcd-pkbtn b{font-weight:400}.gcd-pkbtn i{font-style:normal;font-size:11px;color:#B49A72}
+  @media(hover:hover){ .gcd-pkbtn:hover b{text-decoration:underline;text-underline-offset:3px} }
   .gcd-fr{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #EFE3CE}
   .gcd-fr>span:first-child{flex:none;width:52px;font-size:12.5px;color:var(--soft)}
   .gcd-v{flex:1;min-width:0;font-size:13.5px;color:var(--ink);line-height:1.5;padding:5px 0;overflow-wrap:anywhere}
@@ -1178,7 +1182,7 @@ async function loadGuideCustomers(){
     // 列表一行：姓名｜信箱（點進去才看次數、金額、課程、消費紀錄）
     var mail=[m.contact,m.email].filter(function(v){ return /@/.test(String(v||'')); })[0]||'';
     var sum='<span class="gx-main"><b><span class="gc-dname">'+gcName(m.alias,m.name)+'</span></b><small>'+(mail?escA(mail):'<span style="color:#B5A88E">沒有留信箱</span>')+'</small></span><span class="gx-go">›</span>';
-    // 明細：跟總後台「客戶明細」同一個版面（頭像＋名字＋信箱 → 日期＋按鈕 → 三格數字 → 消費紀錄／套裝課程 → 資料列）
+    // 明細：跟總後台「客戶明細」同一個版面（頭像＋名字＋信箱 → 日期＋按鈕 → 一行數字＋查看紀錄 → 資料列，套裝課程在備註上面）
     var uid=gcUid(m,TH), ini=Array.from(String(m.alias||m.name||'客').trim()||'客')[0];
     var fr=function(k,v,top){ return '<div class="gcd-fr'+(top?' top':'')+'"><span>'+k+'</span>'+v+'</div>'; };
     var val=function(v){ return v?'<span class="gcd-v">'+escA(v)+'</span>':'<span class="gcd-v none">—</span>'; };
@@ -1191,12 +1195,12 @@ async function loadGuideCustomers(){
       +'<div class="gcd-meta"><span>'+gcMeta(m)+'</span>'+(uid?'<button type="button" class="gcd-chat" data-gcchat="'+escA(uid)+'">💬 私訊</button>':'')+'</div>'
       +'<div class="gcd-sum" data-spend="'+(Number(m.spend)||0)+'" data-n="'+nOrd+'"><span>累積消費<b>'+money(m.spend)+'</b></span><span>預約<b>'+(m.bookings||0)+' 筆</b></span><span>課程剩<b data-pkrem>0 堂</b></span>'
         +(orders?'<button type="button" class="gcd-rec" data-gcrec>查看紀錄</button><template class="gc-recsrc">'+orders+'</template>':'<span class="rnone">還沒有紀錄</span>')+'</div>'
-      +'<div class="gc-pkslot"></div>'
       +'<div class="gcd-fields">'
         +fr('姓名',val(m.name))
         +fr(/@/.test(m.contact||'')?'信箱':'聯絡',val(m.contact))
         +fr('電話',val(m.phone))
         +fr('地區',val(m.area))
+        +'<div class="gc-pkslot"></div>'   // 套裝課程放在備註上面（跟總後台一樣）
         +fr('備註','<textarea class="gc-note" maxlength="1000" placeholder="只有你看得到，例：喜歡溫和陪伴…">'+escA(m.note||'')+'</textarea>',true)
       +'</div>'
       +'<div class="gcd-foot"><span>備註只有你看得到，打完會自動儲存</span><span class="gc-saved"></span></div></div>';
@@ -1269,7 +1273,7 @@ function grClose(){ var m=$('#gr-mask'); if(m && m.classList.contains('on')){ m.
   m.addEventListener('click',function(e){ if(e.target===m){ grClose(); return; } var r=e.target.closest('.gc-orow'); if(r) gcOpenRef(r.getAttribute('data-ref')); });
   document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; var g=$('#gs-mask'); if(g && g.classList.contains('on')) return; grClose(); },true);   // 預約明細開著時 Esc 先關明細
 })();
-(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var rc=e.target.closest('[data-gcrec]'); if(rc){ grOpen(rc.closest('.gc-card')); return; } var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); if(t.hasAttribute('data-pktog')){ var cd=t.closest('.gc-card'); if(cd) GPK_OPEN[cd.getAttribute('data-cid')]=t.getAttribute('aria-expanded')==='true'; } return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(b) gcOpenRef(b.getAttribute('data-ref')); }); })();
+(function(){ var mx=document.getElementById('g-members'); if(mx) mx.addEventListener('click',async function(e){ var rc=e.target.closest('[data-gcrec]'); if(rc){ grOpen(rc.closest('.gc-card')); return; } var pt=e.target.closest('[data-pktog]'); if(pt){ var cd=pt.closest('.gc-card'), bx=cd&&cd.querySelector('.gc-pkgs'); if(!bx) return; var op=bx.hidden; bx.hidden=!op; pt.setAttribute('aria-expanded',op?'true':'false'); pt.classList.toggle('open',op); pt.querySelector('i').textContent=op?'▴':'▾'; GPK_OPEN[cd.getAttribute('data-cid')]=op; return; } var t=e.target.closest('.gc-tog:not(.off)'); if(t){ gcTog(t); return; } var ch=e.target.closest('[data-gcchat]'); if(ch){ var cc=ch.closest('.gc-card'), ce=cc&&cc.querySelector('.gc-edit'); if(window.rwChat) window.rwChat({role:'guide', id:ch.getAttribute('data-gcchat'), name:ce?(String(ce.getAttribute('data-alias')||'').trim()||ce.getAttribute('data-orig')||''):'', cid:cc?cc.getAttribute('data-cid'):''}); return; } var rmb=e.target.closest('[data-remind]'); if(rmb){ if(!GPKGS.length){ try{ var pr=await db.rpc('my_guide_packages'); if(!pr.error && Array.isArray(pr.data)) GPKGS=pr.data; }catch(x){} } openRemind(rmb.getAttribute('data-remind')); return; } var b=e.target.closest('.gc-orow'); if(b) gcOpenRef(b.getAttribute('data-ref')); }); })();
 // 引路人後台：客人的套裝課程（SQL：my_guide_packages、package_adjust；畫面在 course-ui.js）
 var GPKGS=[], GPK_OPEN={};
 async function loadGuidePkgs(){
@@ -1279,11 +1283,10 @@ async function loadGuidePkgs(){
     var cid=card.getAttribute('data-cid'), L=GPKGS.filter(function(k){ return String(k.customer_id)===cid; });
     var rem=L.reduce(function(a,k){ return a+(Number(k.remaining)||0); },0), rb=card.querySelector('[data-pkrem]'); if(rb) rb.textContent=rem+' 堂';
     var slot=card.querySelector('.gc-pkslot'); if(!slot) return;
-    slot.innerHTML='';
-    if(!L.length) return;
-    // 跟總後台一樣收起來，點「套裝課程」才打開（按了記錄一堂等等之後保持打開）
-    var op=!!GPK_OPEN[cid], hint=L.length+' 個・剩 '+rem+' 堂';
-    slot.innerHTML='<button type="button" class="gc-tog" data-pktog aria-expanded="'+op+'">套裝課程 <span data-hint="'+hint+'">'+hint+'・'+(op?'收起 ▴':'點開 ▾')+'</span></button>'
+    // 跟其他欄位一樣一列「課程」，點了才往下打開課程卡片（按了記錄一堂等等之後保持打開）
+    if(!L.length){ slot.innerHTML='<div class="gcd-fr"><span>課程</span><span class="gcd-v none">沒有套裝課程</span></div>'; return; }
+    var op=!!GPK_OPEN[cid];
+    slot.innerHTML='<div class="gcd-fr"><span>課程</span><button type="button" class="gcd-v gcd-pkbtn'+(op?' open':'')+'" data-pktog aria-expanded="'+op+'" aria-label="套裝課程，點開看明細"><b>'+L.length+' 個・剩 '+rem+' 堂</b><i>'+(op?'▴':'▾')+'</i></button></div>'
       +'<div class="gc-pkgs"'+(op?'':' hidden')+'>'+L.map(function(k){ return RWCourse.card(k,'guide'); }).join('')+'</div>';
     var box=slot.querySelector('.gc-pkgs');
     RWCourse.bind(box,L,{adjust:async function(id,d,at){ var x=await db.rpc('package_adjust',{p_package_id:id,p_delta:d,p_at:at,p_note:null}); if(x.error) throw new Error(x.error.message); }, done:function(){ loadGuidePkgs(); }});
