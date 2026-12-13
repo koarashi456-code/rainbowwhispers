@@ -1,6 +1,8 @@
 /* 彩之語：每日星座運勢
    首頁分類「星座運勢」、選單的「星座運勢」、網址 #horo 都會打開（用到才載這個檔，nav.js 的 rwHoro）。
-   第一次選星座，之後記在這台裝置，打開直接看；上面一排可以換星座。
+   會員登入、設定出生年月日才看得到：用出生年月日算出星座，打開直接看自己的；上面一排可以換星座看別人的。
+   沒登入 → 請他登入／註冊；登入了還沒設定 → 在這裡直接填出生年月日（也可以在會員中心「基本資料」改）。
+   出生年月日存在 customers.birthday（SQL：my_birthday、set_my_birthday）。
    每天 0 點換新：同一天、同一個星座，大家看到的都一樣（用「日期＋星座」挑下面的句子組合）。
    文字是彩之語自己寫的，要改說法直接改下面的句子就好。 */
 (function(){
@@ -60,7 +62,9 @@
       ['財運不錯，可能有意外的小收入或小好康。','適合看看自己的存錢計畫，會有新想法。','用心準備的事，會帶來實際的回報。','今天買東西容易買到划算的。']]}
   ];
   var ACT=['出門前對鏡子裡的自己笑一下','喝一杯溫水，深呼吸三次','寫下今天值得感謝的一件事','傳訊息給好久沒聯絡的朋友','午休時離開座位，走一走','整理包包或桌面五分鐘','睡前放下手機十分鐘','聽一首喜歡的歌','給自己買一點小點心','稱讚身邊的一個人','今天早點睡，讓身體好好休息','抬頭看看天空，發呆一分鐘','把一件拖著的小事做完','帶一樣幸運色的小東西出門','對自己說：「我已經很努力了」','睡前泡個腳，放鬆一下'];
-  var WD='日一二三四五六', KEY='rw_horo_sign';
+  var WD='日一二三四五六';
+  // 連資料庫（首頁沒有載 supabase-js，直接打 REST；登入過期才載 supabase-js 換新的登入）
+  var SU=window.SUPA||{url:'https://awqvsddsizqzttzzalps.supabase.co',key:'sb_publishable_N7B18U5LAhJOTsC9ToM87w_DVbz_fEG'};
   function p2(n){ return (n<10?'0':'')+n; }
   function ymd(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -80,8 +84,19 @@
   }
   function stars(n,c){ var h=''; for(var i=1;i<=5;i++) h+='<i'+(i<=n?' class="on"':'')+'>★</i>'; return '<span class="hr-st" style="--d:'+c+'" role="img" aria-label="5 顆星中的 '+n+' 顆">'+h+'</span>'; }
   function glyph(s){ return '<span class="hr-gl" aria-hidden="true">'+s.g+'︎</span>'; }
-  function savedSign(){ try{ var k=localStorage.getItem(KEY); for(var i=0;i<SIGNS.length;i++) if(SIGNS[i].k===k) return i; }catch(e){} return -1; }
-  function saveSign(i){ try{ localStorage.setItem(KEY,SIGNS[i].k); }catch(e){} }
+  // 出生年月日（YYYY-MM-DD）→ 第幾個星座（每個月從這一天開始換下一個星座）
+  var START=[20,19,21,20,21,22,23,23,23,24,23,22];
+  function signOf(b){ var m=+String(b).slice(5,7), d=+String(b).slice(8,10); if(!(m>=1&&m<=12&&d>=1)) return -1; return d>=START[m-1]?(m+9)%12:(m+8)%12; }
+  function today(){ return ymd(new Date()); }
+  function stored(){ try{ var raw=localStorage.getItem('sb-awqvsddsizqzttzzalps-auth-token'); if(!raw){ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)){ raw=localStorage.getItem(k); break; } } } var o=raw?JSON.parse(raw):null; return o&&(o.currentSession||o); }catch(e){ return null; } }
+  function token(){ return new Promise(function(res){
+    var t=window.rwMemberToken&&window.rwMemberToken(); if(t) return res(t);
+    var s=stored(); if(!s || !s.refresh_token) return res(null);
+    function go(){ try{ var c=(window.db&&window.db.auth)?window.db:(window._rwHoroDb||(window._rwHoroDb=window.supabase.createClient(SU.url,SU.key))); c.auth.getSession().then(function(r){ var x=r&&r.data&&r.data.session; res(x?x.access_token:null); },function(){ res(null); }); }catch(e){ res(null); } }
+    if((window.db&&window.db.auth) || (window.supabase&&window.supabase.createClient)) return go();
+    var sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; sc.onload=go; sc.onerror=function(){ res(null); }; document.head.appendChild(sc);
+  }); }
+  function rpc(tk,name,args){ return fetch(SU.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SU.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(args||{})}).then(function(r){ return r.text().then(function(t){ var d=null; try{ d=t?JSON.parse(t):null; }catch(e){ d=t; } if(!r.ok) throw new Error((d&&d.message)||'讀取失敗'); return d; }); }); }
 
   var CSS='.hr-mask{position:fixed;inset:0;z-index:400;background:linear-gradient(160deg,rgba(248,217,203,.97),rgba(248,232,196,.97) 25%,rgba(218,238,214,.97) 50%,rgba(214,232,242,.97) 75%,rgba(229,222,247,.97));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font-family:"Noto Sans TC",sans-serif;color:#4A3A2A;-webkit-tap-highlight-color:transparent}'+
     '.hr-mask[hidden]{display:none}'+
@@ -90,11 +105,17 @@
     '.hr-top b{font-family:"Noto Serif TC",serif;font-size:18px;font-weight:600;letter-spacing:.04em}.hr-top small{font-size:12.5px;margin-left:8px;font-family:"Noto Sans TC",sans-serif;font-weight:400;letter-spacing:0}'+
     '.hr-x{width:44px;height:44px;border:0;background:rgba(255,253,248,.7);color:#6B4F35;border-radius:50%;font-size:24px;line-height:1;cursor:pointer;margin-right:-4px}'+
     '.hr-gl{font-family:"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans",sans-serif;font-style:normal;line-height:1}'+
-    /* 第一次：選星座（4 排 × 3 個） */
-    '.hr-ask{text-align:center;font-size:14px;line-height:1.7;margin-top:4px}.hr-ask b{display:block;font-family:"Noto Serif TC",serif;font-size:20px;font-weight:600;margin-bottom:2px}'+
-    '.hr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}'+
-    '.hr-pk{font:inherit;color:#4A3A2A;background:rgba(255,253,248,.88);border:1px solid #EFE3CE;border-radius:16px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;min-height:44px}'+
-    '.hr-pk .hr-gl{font-size:24px;color:var(--d)}.hr-pk b{font-size:14.5px;font-weight:600}.hr-pk small{font-size:11.5px;color:#8C7963;font-variant-numeric:tabular-nums}'+
+    /* 還沒登入／還沒設定出生年月日 */
+    '.hr-gate{background:#FFFDF8;border:1px solid #EFE3CE;border-radius:22px;box-shadow:0 18px 40px -22px rgba(40,25,10,.45);padding:24px 20px 22px;text-align:center}'+
+    '.hr-zs{display:grid;grid-template-columns:repeat(6,auto);justify-content:center;gap:4px 12px;margin:0 auto 14px}.hr-zs .hr-gl{font-size:19px;color:var(--d)}'+
+    '.hr-gate h3{margin:0 0 6px;font-family:"Noto Serif TC",serif;font-size:20px;font-weight:600;line-height:1.45}'+
+    '.hr-gate p{margin:0 0 16px;font-size:14px;line-height:1.75;color:#5E4B37}'+
+    '.hr-bd{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:#4A3A2A;background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;min-height:48px;padding:0 14px;margin:0 0 6px;text-align:center;outline:none}'+
+    '.hr-bd:focus{border-color:#C9A7DE;background:#fff}'+
+    '.hr-bs{min-height:22px;font-size:13.5px;color:#6E4F9E;margin-bottom:10px}'+
+    '.hr-msg{min-height:20px;font-size:13px;color:#C0506A;margin-top:6px}'+
+    '.hr-gate .hr-ok{width:100%}.hr-ok[disabled]{opacity:.5;cursor:default}'+
+    '.hr-wait{text-align:center;font-size:14px;color:#8C7963;padding:40px 0}'+
     /* 換星座：左右滑的一排 */
     '.hr-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 4px;scroll-padding:0 18px}.hr-row::-webkit-scrollbar{display:none}'+
     '.hr-ch{flex:none;font:inherit;font-size:13.5px;color:#5E4B37;background:rgba(255,253,248,.75);border:1px solid #EFE3CE;border-radius:999px;min-height:40px;padding:0 13px 0 10px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}'+
@@ -106,6 +127,7 @@
     '.hr-who{display:flex;align-items:center;gap:13px}'+
     '.hr-sym{width:54px;height:54px;flex:none;border-radius:50%;background:var(--bg);border:1.5px solid var(--c);display:flex;align-items:center;justify-content:center}.hr-sym .hr-gl{font-size:28px;color:var(--d)}'+
     '.hr-nm{font-family:"Noto Serif TC",serif;font-size:21px;font-weight:600;line-height:1.3}.hr-nm small{display:block;font-family:"Noto Sans TC",sans-serif;font-size:12px;font-weight:400;color:#8C7963;margin-top:1px}'+
+    '.hr-nm small.hr-me{color:var(--d);font-weight:600}'+
     '.hr-all{margin-left:auto;text-align:right;font-size:11.5px;color:#8C7963}.hr-all .hr-st{display:block;margin-top:2px;font-size:17px}'+
     '.hr-st i{font-style:normal;color:#E8DCC8;letter-spacing:1px}.hr-st i.on{color:var(--d)}'+
     '.hr-head{font-family:"Noto Serif TC",serif;font-size:19px;line-height:1.55;font-weight:600;margin:16px 0 6px}'+
@@ -124,10 +146,10 @@
     '.hr-ok{font:inherit;font-size:15.5px;font-weight:600;color:#FFFDF8;background:#6B4A33;box-shadow:0 8px 20px -10px rgba(74,58,42,.6);border:0;border-radius:999px;min-height:48px;padding:0 30px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:220px;box-sizing:border-box}'+
     '.hr-link{font:inherit;font-size:13.5px;color:#5E4B37;background:none;border:0;min-height:44px;padding:0 10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center}'+
     '.hr-note{text-align:center;font-size:11.5px;color:#8C7963;line-height:1.6}'+
-    '.hr-ok:active,.hr-link:active,.hr-x:active,.hr-pk:active,.hr-ch:active{opacity:.7}'+
-    '.hr-ok:focus-visible,.hr-link:focus-visible,.hr-x:focus-visible,.hr-pk:focus-visible,.hr-ch:focus-visible{outline:2px solid #6B4A33;outline-offset:3px}'+
+    '.hr-ok:active,.hr-link:active,.hr-x:active,.hr-ch:active{opacity:.7}'+
+    '.hr-ok:focus-visible,.hr-link:focus-visible,.hr-x:focus-visible,.hr-ch:focus-visible{outline:2px solid #6B4A33;outline-offset:3px}'+
     '@media (min-width:769px){.hr-wrap{padding-top:28px}}';
-  var mask=null, lastFocus=null;
+  var mask=null, lastFocus=null, MINE=-1;
   function css(){ if(document.getElementById('hr-css')) return; var s=document.createElement('style'); s.id='hr-css'; s.textContent=CSS; document.head.appendChild(s); }
   function onKey(e){ if(e.key==='Escape') close(); }
   function close(){
@@ -137,12 +159,30 @@
     if(lastFocus && lastFocus.focus) try{ lastFocus.focus(); }catch(e){}
   }
   function head(){ var d=new Date(); return '<div class="hr-top"><b>星座運勢<small>'+(d.getMonth()+1)+'/'+d.getDate()+'（'+WD.charAt(d.getDay())+'）</small></b><button type="button" class="hr-x" data-hr-x aria-label="關閉">×</button></div>'; }
-  // 第一次：選你的星座
-  function drawPick(){
+  function zs(){ return '<div class="hr-zs" aria-hidden="true">'+SIGNS.map(function(s){ return '<span style="--d:'+ELEM[s.e].d+'">'+glyph(s)+'</span>'; }).join('')+'</div>'; }
+  function drawWait(){ mask.innerHTML='<div class="hr-wrap">'+head()+'<div class="hr-wait">載入中…</div></div>'; }
+  // 還沒登入：請他登入／註冊（登入後回到這頁並打開星座運勢）
+  function drawLogin(){
+    var next=(location.pathname.split('/').pop()||'index.html')+location.search+'#horo';
     mask.innerHTML='<div class="hr-wrap">'+head()+
-      '<div class="hr-ask"><b>你是什麼星座？</b>選一次就會記住，之後打開直接看今天的運勢。</div>'+
-      '<div class="hr-grid">'+SIGNS.map(function(s,i){ return '<button type="button" class="hr-pk" data-hr-sign="'+i+'" style="--d:'+ELEM[s.e].d+'">'+glyph(s)+'<b>'+s.n+'</b><small>'+s.d+'</small></button>'; }).join('')+'</div>'+
+      '<div class="hr-gate">'+zs()+'<h3>登入會員，看你的星座運勢</h3><p>登入並設定出生年月日，<br>每天幫你看今天的整體、愛情、工作和財運。<br>註冊免費。</p>'+
+      '<a class="hr-ok" href="account.html?next='+encodeURIComponent(next)+'">登入／註冊會員</a></div>'+
       '<div class="hr-btns"><button type="button" class="hr-link" data-hr-x>先不要</button></div></div>';
+  }
+  // 登入了、還沒設定出生年月日：直接在這裡填
+  function drawBday(tk){
+    mask.innerHTML='<div class="hr-wrap">'+head()+
+      '<div class="hr-gate">'+zs()+'<h3>先設定你的出生年月日</h3><p>設定好就會幫你算出星座，<br>以後打開直接看今天的運勢。<br><small style="font-size:12.5px;color:#8C7963">可以在會員中心「基本資料」修改</small></p>'+
+      '<input type="date" class="hr-bd" id="hr-bd" aria-label="出生年月日" min="1900-01-01" max="'+today()+'">'+
+      '<div class="hr-bs" id="hr-bs" aria-live="polite"></div>'+
+      '<button type="button" class="hr-ok" id="hr-bd-go" disabled>儲存，看今天的運勢</button><div class="hr-msg" id="hr-msg" role="alert"></div></div>'+
+      '<div class="hr-btns"><button type="button" class="hr-link" data-hr-x>先不要</button></div></div>';
+    var inp=mask.querySelector('#hr-bd'), go=mask.querySelector('#hr-bd-go'), bs=mask.querySelector('#hr-bs'), msg=mask.querySelector('#hr-msg');
+    function ok(){ var v=inp.value; return /^\d{4}-\d{2}-\d{2}$/.test(v) && v>='1900-01-01' && v<=today(); }
+    function upd(){ var si=ok()?signOf(inp.value):-1; bs.textContent=si>=0?'你是'+SIGNS[si].n+'（'+SIGNS[si].d+'）':''; go.disabled=si<0; msg.textContent=''; }
+    inp.addEventListener('input',upd); inp.addEventListener('change',upd);
+    go.onclick=function(){ if(!ok()) return; var v=inp.value; go.disabled=true; go.textContent='儲存中…';
+      rpc(tk,'set_my_birthday',{p_birthday:v}).then(function(){ MINE=signOf(v); drawSign(MINE); mask.scrollTop=0; },function(e){ go.disabled=false; go.textContent='儲存，看今天的運勢'; msg.textContent='沒有存成功：'+String((e&&e.message)||'請稍後再試').slice(0,60); }); };
   }
   // 今天的運勢
   function drawSign(si){
@@ -150,7 +190,7 @@
     mask.innerHTML='<div class="hr-wrap" style="--c:'+el.c+';--d:'+el.d+';--bg:'+el.bg+'">'+head()+
       '<div class="hr-row" role="tablist" aria-label="換星座">'+SIGNS.map(function(x,i){ return '<button type="button" role="tab" aria-selected="'+(i===si)+'" class="hr-ch'+(i===si?' on':'')+'" data-hr-sign="'+i+'" style="--d:'+ELEM[x.e].d+'">'+glyph(x)+x.n+'</button>'; }).join('')+'</div>'+
       '<div class="hr-card" aria-live="polite"><div class="hr-band"></div><div class="hr-in">'+
-        '<div class="hr-who"><span class="hr-sym">'+glyph(s)+'</span><div class="hr-nm">'+s.n+'<small>'+s.d+'・'+el.n+'星座</small></div><div class="hr-all">整體運勢'+stars(f.all,el.d)+'</div></div>'+
+        '<div class="hr-who"><span class="hr-sym">'+glyph(s)+'</span><div class="hr-nm">'+s.n+(si===MINE?'<small class="hr-me">你的星座</small>':'')+'<small>'+s.d+'・'+el.n+'星座</small></div><div class="hr-all">整體運勢'+stars(f.all,el.d)+'</div></div>'+
         '<div class="hr-head">'+esc(f.head)+'</div>'+
         '<p class="hr-txt">'+esc(f.text)+'</p>'+
         '<div class="hr-ars">'+f.areas.map(function(a){ return '<div class="hr-ar"><div class="hr-ar-h">'+a.n+stars(a.st,el.d)+'</div><p>'+esc(a.t)+'</p></div>'; }).join('')+'</div>'+
@@ -171,13 +211,23 @@
     if(!mask){ mask=document.createElement('div'); mask.className='hr-mask'; mask.hidden=true; mask.setAttribute('role','dialog'); mask.setAttribute('aria-modal','true'); mask.setAttribute('aria-label','星座運勢');
       mask.addEventListener('click',function(e){
         if(e.target===mask || e.target.closest('[data-hr-x]')){ close(); return; }
-        var b=e.target.closest('[data-hr-sign]'); if(b){ var i=+b.getAttribute('data-hr-sign'), first=!mask.querySelector('.hr-row'); saveSign(i); drawSign(i); if(first) mask.scrollTop=0; return; }
+        var b=e.target.closest('[data-hr-sign]'); if(b){ drawSign(+b.getAttribute('data-hr-sign')); return; }
         if(e.target.closest('[data-hr-draw]')){ close(); if(window.rwDraw) window.rwDraw(); }
       });
       document.body.appendChild(mask); }
-    var si=savedSign(); if(si<0) drawPick(); else drawSign(si);
+    drawWait();
     mask.hidden=false; mask.scrollTop=0; document.body.style.overflow='hidden'; document.addEventListener('keydown',onKey);
     var f=mask.querySelector('.hr-x'); if(f) setTimeout(function(){ try{ f.focus({preventScroll:true}); }catch(e){} },50);
+    // 會員才看得到：沒登入 → 登入；沒設定出生年月日 → 先設定；有 → 直接看自己的星座
+    token().then(function(tk){
+      if(mask.hidden) return;
+      if(!tk){ drawLogin(); return; }
+      return rpc(tk,'my_birthday').then(function(b){ return b; },function(){ return null; }).then(function(b){
+        if(mask.hidden) return;
+        var si=b?signOf(b):-1; if(si<0){ MINE=-1; drawBday(tk); return; }
+        MINE=si; drawSign(si);
+      });
+    });
   }
   window.RWHoro={open:open, close:close, signs:SIGNS, fortune:fortune};
 })();

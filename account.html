@@ -77,6 +77,8 @@
   .irow .iv{color:var(--ink);text-align:right}
   .irow input.iv{border:none;background:none;font:inherit;font-size:14.5px;color:var(--ink);text-align:right;outline:none;flex:1;min-width:0;padding:4px 0}
   .irow input.iv:focus{color:var(--brush)}
+  .mc-bd .mc-sign{font-size:12.5px;color:#6E4F9E;white-space:nowrap;margin-left:auto}.mc-bd .mc-sign:empty{display:none}
+  .mc-bd input.iv{flex:0 1 auto;min-height:32px;cursor:pointer}   /* 出生年月日：設定了才能看星座運勢 */
   .irow.link{cursor:pointer} .irow.link .il{color:var(--brush)}
   .chev{color:#C9B79A;font-size:16px}
   /* 我的帳戶：我的訂單／我的課程 一行一項，課程點開才看 */
@@ -480,7 +482,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261212b"></script>
+<script src="nav.js?v=20261213a"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -559,6 +561,7 @@
     <div class="irow"><span class="il">信箱</span><span class="iv" id="mc-f-mail"></span></div>
     <div class="irow"><span class="il">手機</span><input class="iv" id="mc-f-phone" placeholder="—" inputmode="tel"></div>
     <div class="irow"><span class="il">地區</span><span class="iv mc-area2" id="mc-f-area-box"></span><input type="hidden" id="mc-f-area"></div>
+    <div class="irow mc-bd"><span class="il">出生年月日</span><span class="mc-sign" id="mc-f-sign"></span><input class="iv" id="mc-f-bday" type="date" min="1900-01-01" aria-label="出生年月日（看星座運勢用）"></div>
     <a class="irow link mc-test" href="quiz.html" data-test="心靈導航測驗"><span class="il">心靈導航</span><span class="iv mc-tv"><small>還沒測</small><span class="chev">›</span></span></a>
     <a class="irow link mc-test" href="chakra.html" data-test="七大脈輪測驗"><span class="il">七大脈輪</span><span class="iv mc-tv"><small>還沒測</small><span class="chev">›</span></span></a>
     <a class="irow link mc-test" href="numerology.html" data-test="生命靈數"><span class="il">生命靈數</span><span class="iv mc-tv"><small>還沒測</small><span class="chev">›</span></span></a>
@@ -815,8 +818,23 @@ async function loadMyTests(){
       a.setAttribute('aria-label',a.querySelector('.il').textContent+'：'+((x&&x.result)?x.result+'，點了可以再測一次':'還沒測，點了去測')); });
   }catch(e){}
 }
+// 出生年月日（SQL：my_birthday、set_my_birthday）：設定了才能看每日星座運勢，旁邊顯示算出來的星座
+var MC_SIGNS=['牡羊座','金牛座','雙子座','巨蟹座','獅子座','處女座','天秤座','天蠍座','射手座','摩羯座','水瓶座','雙魚座'], MC_START=[20,19,21,20,21,22,23,23,23,24,23,22];
+function mcSign(b){ var m=+String(b||'').slice(5,7), d=+String(b||'').slice(8,10); if(!(m>=1&&m<=12&&d>=1)) return ''; return MC_SIGNS[d>=MC_START[m-1]?(m+9)%12:(m+8)%12]; }
+function mcToday(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+async function loadMyBday(){
+  var el=$('#mc-f-bday'); if(!el) return; el.max=mcToday();
+  try{ var r=await db.rpc('my_birthday'); if(!r.error){ el.value=r.data||''; $('#mc-f-sign').textContent=mcSign(el.value); } }catch(e){}
+}
+(function(){ var el=document.getElementById('mc-f-bday'); if(!el) return;
+  el.addEventListener('change',async function(){ var v=el.value, sv=$('#mc-saved');
+    if(v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v<'1900-01-01' || v>mcToday())){ sv.textContent='日期不對，請再選一次'; sv.style.color='#C0506A'; return; }
+    $('#mc-f-sign').textContent=mcSign(v); sv.textContent='儲存中…'; sv.style.color='var(--soft)';
+    try{ var r=await db.rpc('set_my_birthday',{p_birthday:v||null}); if(r.error) throw new Error(r.error.message); sv.textContent='已儲存'; sv.style.color='#4F8E6E'; setTimeout(function(){sv.textContent='';},1400); }
+    catch(e){ sv.textContent='存檔失敗'; sv.style.color='#C0506A'; } });
+})();
 async function loadMyAccount(){
-  loadMyTests();
+  loadMyTests(); loadMyBday();
   try{
     var r=await db.rpc('my_account');
     if(r.error || !r.data) return;

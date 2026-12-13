@@ -68,11 +68,11 @@ document.addEventListener('click',function(e){
 (function(){ function go(){ if(location.hash==='#draw') window.rwDraw(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   window.addEventListener('hashchange',go); })();
-// 每日星座運勢（大家都能看）：首頁分類、選單的「星座運勢」或網址 #horo 打開（用到才載 horoscope.js）
+// 每日星座運勢（會員登入、設定出生年月日才看得到）：首頁分類、選單的「星座運勢」或網址 #horo 打開（用到才載 horoscope.js）
 window.rwHoro=function(){
   if(window.RWHoro) return window.RWHoro.open();
   if(window._rwHoroLoading) return; window._rwHoroLoading=true;
-  var s=document.createElement('script'); s.src='horoscope.js?v=20261212a';
+  var s=document.createElement('script'); s.src='horoscope.js?v=20261213a';
   s.onload=function(){ window._rwHoroLoading=false; if(window.RWHoro) window.RWHoro.open(); };
   s.onerror=function(){ window._rwHoroLoading=false; };
   document.head.appendChild(s);
