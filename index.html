@@ -69,17 +69,18 @@
   .hn-h .more{margin-left:auto;font-size:13.5px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;padding:8px 0}
   /* 測驗清單（左邊小圖、右邊標題） */
   .hn-list{padding:0 var(--hn-pad)}
-  .hn-it{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #EEE4D3;text-decoration:none;color:inherit}
+  .hn-it{display:flex;gap:8px;align-items:center;padding:12px 0;border-top:1px solid #EEE4D3;text-decoration:none;color:inherit}
   .hn-it:first-child{border-top:0;padding-top:0}
-  .hn-th{flex:none;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .hn-th{flex:none;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center}
   .hn-th i{width:30px;height:30px;border-radius:50%;background:rgba(255,253,248,.85);display:flex;align-items:center;justify-content:center}
   .hn-th svg{width:17px;height:17px;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .hn-it .m{flex:1;min-width:0}
-  .hn-chip{display:inline-block;font-size:12px;font-weight:500;color:#6A5741;background:#EFE6D8;border-radius:6px;padding:1px 7px;margin-right:6px;line-height:18px;vertical-align:1px}
+  .hn-chip{display:inline-block;font-size:12px;font-weight:500;color:#6A5741;background:#EFE6D8;border-radius:6px;padding:1px 7px;flex:none;line-height:18px}
   .hn-it b{display:block;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.45}
-  .hn-it small{display:block;font-size:12.5px;color:var(--soft);margin-top:4px;line-height:20px}   /* 第二行：最前面是「免費／會員」小框，後面是說明 */
-  /* 左邊的圖縮小（48px），標題、小字都排成一行（電腦排兩欄，一樣一行）；很窄的手機字小一點 */
-  .hn-it b,.hn-it small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hn-it small{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--soft);margin-top:4px;line-height:20px}   /* 第二行：左邊「免費／會員」小框，說明靠右 */
+  .hn-it small .d{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 左邊的圖縮小（46px，跟兩行字一樣高），標題、小字都排成一行（電腦排兩欄，一樣一行）；很窄的手機字小一點 */
+  .hn-it b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:374px){ .hn-it b{font-size:14.5px} }
   /* 篩選小按鍵 */
   .hn-flt{margin-bottom:12px}
@@ -151,9 +152,9 @@
   <section class="hn-sec">
     <div class="hn-h"><h2>先從一個小測驗開始</h2><a class="more" href="tests.html">全部測驗</a></div>
     <div class="hn-list">
-      <a class="hn-it" href="quiz.html"><span class="hn-th" style="background:linear-gradient(135deg,#F8D9CB,#D7ECD3)"><i><svg viewBox="0 0 24 24" stroke="#B5713F"><path d="M12 4.5c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/></svg></i></span><span class="m"><b>心靈導航測驗：找出你此刻的探索方向</b><small><span class="hn-chip">免費</span>20 題・約 3 分鐘</small></span></a>
-      <a class="hn-it" href="chakra.html"><span class="hn-th" style="background:linear-gradient(135deg,#E3DDF6,#D6E8F2)"><i><svg viewBox="0 0 24 24" stroke="#6E4F9E"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg></i></span><span class="m"><b>七大脈輪能量測驗：哪一輪需要被照顧</b><small><span class="hn-chip">免費</span>20 題・約 3 分鐘</small></span></a>
-      <a class="hn-it" href="numerology.html"><span class="hn-th" style="background:linear-gradient(135deg,#FBE2D3,#F6D6E2)"><i><svg viewBox="0 0 24 24" stroke="#A4506E"><path d="M9 6h6M12 6v12M8 18h8"/></svg></i></span><span class="m"><b>生命靈數：用生日算出你的天賦數字</b><small><span class="hn-chip">免費</span>輸入生日・約 30 秒</small></span></a>
+      <a class="hn-it" href="quiz.html"><span class="hn-th" style="background:linear-gradient(135deg,#F8D9CB,#D7ECD3)"><i><svg viewBox="0 0 24 24" stroke="#B5713F"><path d="M12 4.5c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/></svg></i></span><span class="m"><b>心靈導航測驗：找出你此刻的探索方向</b><small><span class="hn-chip">免費</span><span class="d">20 題・約 3 分鐘</span></small></span></a>
+      <a class="hn-it" href="chakra.html"><span class="hn-th" style="background:linear-gradient(135deg,#E3DDF6,#D6E8F2)"><i><svg viewBox="0 0 24 24" stroke="#6E4F9E"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg></i></span><span class="m"><b>七大脈輪能量測驗：哪一輪需要被照顧</b><small><span class="hn-chip">免費</span><span class="d">20 題・約 3 分鐘</span></small></span></a>
+      <a class="hn-it" href="numerology.html"><span class="hn-th" style="background:linear-gradient(135deg,#FBE2D3,#F6D6E2)"><i><svg viewBox="0 0 24 24" stroke="#A4506E"><path d="M9 6h6M12 6v12M8 18h8"/></svg></i></span><span class="m"><b>生命靈數：用生日算出你的天賦數字</b><small><span class="hn-chip">免費</span><span class="d">輸入生日・約 30 秒</span></small></span></a>
     </div>
   </section>
 
@@ -161,8 +162,8 @@
   <section class="hn-sec" id="hn-dsec">
     <div class="hn-h"><h2>每天來看看</h2></div>
     <div class="hn-list">
-      <a class="hn-it" href="#draw" data-draw><span class="hn-th" style="background:linear-gradient(135deg,#FBE0CC,#F6E1E8)"><i><svg viewBox="0 0 24 24" stroke="#A4506E"><rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M12 8.6c.3 1.7 1.1 2.5 2.8 2.8-1.7.3-2.5 1.1-2.8 2.8-.3-1.7-1.1-2.5-2.8-2.8 1.7-.3 2.5-1.1 2.8-2.8Z"/></svg></i></span><span class="m"><b>每日一抽：抽一張今天的彩虹卡</b><small><span class="hn-chip">會員</span>每天一張・聽聽今天想對你說的話</small></span></a>
-      <a class="hn-it" href="#horo" data-horo><span class="hn-th" style="background:linear-gradient(135deg,#E4E3F6,#DCEAF2)"><i><svg viewBox="0 0 24 24" stroke="#5B5FA6"><circle cx="5.5" cy="16.5" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="18" cy="12" r="1.5"/><path d="m6.3 15.2 3.4-5.9M11.9 8.7l4.8 2.6"/><path d="M17 3.5c.3 1.3.9 1.9 2.2 2.2-1.3.3-1.9.9-2.2 2.2-.3-1.3-.9-1.9-2.2-2.2 1.3-.3 1.9-.9 2.2-2.2Z"/></svg></i></span><span class="m"><b>星座運勢：看看你今天的運勢</b><small><span class="hn-chip">會員</span>用生日算出星座・每天 0 點換新</small></span></a>
+      <a class="hn-it" href="#draw" data-draw><span class="hn-th" style="background:linear-gradient(135deg,#FBE0CC,#F6E1E8)"><i><svg viewBox="0 0 24 24" stroke="#A4506E"><rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M12 8.6c.3 1.7 1.1 2.5 2.8 2.8-1.7.3-2.5 1.1-2.8 2.8-.3-1.7-1.1-2.5-2.8-2.8 1.7-.3 2.5-1.1 2.8-2.8Z"/></svg></i></span><span class="m"><b>每日一抽：抽一張今天的彩虹卡</b><small><span class="hn-chip">會員</span><span class="d">每天一張・聽聽今天想對你說的話</span></small></span></a>
+      <a class="hn-it" href="#horo" data-horo><span class="hn-th" style="background:linear-gradient(135deg,#E4E3F6,#DCEAF2)"><i><svg viewBox="0 0 24 24" stroke="#5B5FA6"><circle cx="5.5" cy="16.5" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="18" cy="12" r="1.5"/><path d="m6.3 15.2 3.4-5.9M11.9 8.7l4.8 2.6"/><path d="M17 3.5c.3 1.3.9 1.9 2.2 2.2-1.3.3-1.9.9-2.2 2.2-.3-1.3-.9-1.9-2.2-2.2 1.3-.3 1.9-.9 2.2-2.2Z"/></svg></i></span><span class="m"><b>星座運勢：看看你今天的運勢</b><small><span class="hn-chip">會員</span><span class="d">用生日算出星座・每天 0 點換新</span></small></span></a>
     </div>
   </section>
 
