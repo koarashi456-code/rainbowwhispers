@@ -29,6 +29,7 @@
   .cta-big:hover{filter:brightness(.97)}
 
   .sec-title{font-family:"Noto Serif TC",serif;font-size:18px;color:var(--brush);margin:26px 4px 12px}
+  #content.no-top .sec-title{margin-top:4px}   /* 確認訂單時上面沒有介紹卡，標題不用再空一大段 */
   .fcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 20px}
   .field{margin-bottom:15px}
   .lbl{font-size:13px;font-weight:500;color:var(--brush);margin-bottom:6px}
@@ -84,6 +85,7 @@
   .done{text-align:center;padding:12px 4px}
   .done .ic{width:60px;height:60px;border-radius:50%;background:#E1F5EE;display:flex;align-items:center;justify-content:center;margin:6px auto 16px}
   .done h2{font-family:"Noto Serif TC",serif;font-size:22px;color:var(--brush);margin-bottom:8px}
+  .done .rwcal{justify-content:center}   /* 預約成功：加入行事曆置中 */
   .done .ordref{display:inline-block;font-size:13px;color:var(--soft);background:var(--tint);border-radius:999px;padding:5px 14px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
   #pay-summary,#done-summary{max-width:252px;margin-left:auto;margin-right:auto;text-align:left}
   .ghost-link{display:inline-block;margin-top:8px;color:var(--brush);text-decoration:underline;text-underline-offset:3px;font-size:14px}
@@ -142,7 +144,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261212b"></script>
+<script src="nav.js?v=20261213b"></script>
 
 <div class="testbar"><span>測試版本 · 匯款為測試流程，請勿真的匯款</span></div>
 
@@ -156,7 +158,7 @@
   </div>
 
   <div id="content" style="display:none">
-    <a class="rw-textlink" href="booking.html#pick" style="display:inline-block;margin-bottom:14px">← 預約引路人</a>
+    <a class="rw-textlink" id="top-back" href="booking.html#pick" style="display:inline-block;margin-bottom:14px">← 預約引路人</a>
 
     <!-- 引路人介紹卡 -->
     <div class="gcard" id="gcard"></div>
@@ -564,11 +566,14 @@ $('#to-pay').onclick=function(){
   var sb=$('#do-submit'); if(sb){ sb.disabled=needAgree; sb.style.opacity=needAgree?'.5':''; }
   var ag=$('#pk-agree'); if(ag) ag.onchange=function(){ if(sb){ sb.disabled=!ag.checked; sb.style.opacity=ag.checked?'':'.5'; } var pe=$('#pay-err'); if(pe && ag.checked) pe.textContent=''; };
   $('#book-form').style.display='none';
+  gTop(false);
   $('#book-pay').style.display='block';
   $('#book-pay').scrollIntoView({behavior:'smooth',block:'start'});
 };
+// 確認訂單（和預約成功）時，上面的引路人介紹卡跟「← 預約引路人」先藏起來；回上一步修改再出現
+function gTop(on){ var c=$('#gcard'), b=$('#top-back'), w=$('#content'); if(c) c.style.display=on?'':'none'; if(b) b.style.display=on?'inline-block':'none'; if(w) w.classList.toggle('no-top',!on); }
 
-$('#back-form').onclick=function(){ $('#book-pay').style.display='none'; $('#book-form').style.display='block'; $('#book-form').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('#back-form').onclick=function(){ $('#book-pay').style.display='none'; gTop(true); $('#book-form').style.display='block'; $('#book-form').scrollIntoView({behavior:'smooth',block:'start'}); };
 
 $('#do-submit').onclick=async function(){
   var btn=this, err=$('#pay-err'); err.textContent='';
@@ -605,7 +610,7 @@ $('#do-submit').onclick=async function(){
       sendBookingEmail({ref:pref, name:nm, email:email, phone:ph, guide:(guide.name||''), plan:(plan.label+'（用課程堂數，剩 '+plan.own.remaining+' 堂）'), place:(placeTxt||'—'), when:fmtWhen(when), method:'課程堂數', total:'$0（扣 1 堂）', access:(window.RWAccess?RWAccess.text(pacc):'')});
       $('#done-ref').textContent='訂單編號 '+pref;
       var pda=$('#done-access'); if(pda){ pda.innerHTML=window.RWAccess?RWAccess.html(pacc):''; if(window.RWAccess) RWAccess.bind(pda); }
-      if(pda && !pda.innerHTML){ pda.innerHTML='<p class="muted" style="font-size:13.5px;line-height:1.7;margin-top:12px">服務地址或視訊連結會用 Email 寄給你，也可以在「我的訂單」查看。</p>'; }
+      if(pda && !pda.innerHTML){ pda.innerHTML='<p class="muted" style="font-size:13.5px;line-height:1.7;margin-top:12px">服務地址或視訊連結會用 Email 寄給你，<br>也可以在「我的訂單」查看。</p>'; }
       if(pda && window.RWAddCal && when){ pda.insertAdjacentHTML('beforeend',RWAddCal.html({when:when, svc:plan.label, title:'彩之語｜'+(guide.name||'引路人')+' '+(plan.label||''), place:(pacc&&pacc.address)||placeTxt||'', ref:pref, note:'引路人：'+(guide.name||'')})); RWAddCal.bind(pda); }
       $('#done-summary').innerHTML=$('#pay-summary').innerHTML+'<div class="cpok" style="margin-top:8px"><span>課程剩 '+plan.own.remaining+' 堂，可在「會員中心 → 我的課程」查看</span></div>';
       $('#book-pay').style.display='none'; $('#book-done').style.display='block'; $('#book-done').scrollIntoView({behavior:'smooth',block:'start'});
@@ -630,7 +635,7 @@ $('#do-submit').onclick=async function(){
     sendBookingEmail({ref:ref, name:nm, email:email, phone:ph, guide:(guide.name||''), plan:((planTxt||'—')+(plan&&plan.pkg?'（套裝課程 '+plan.pkg.sessions+' 堂，這次第 1 堂）':'')), place:(placeTxt||'—'), when:fmtWhen(when), method:PAY_METHOD, total:money(total)+(disc&&!cpWarn?'（已折抵 '+COUPON.code+' −'+money(disc)+'）':''), access:(window.RWAccess?RWAccess.text(acc):'')});
     $('#done-ref').textContent='訂單編號 '+ref;
     var da=$('#done-access'); if(da){ da.innerHTML=window.RWAccess?RWAccess.html(acc):''; if(window.RWAccess) RWAccess.bind(da); }
-    if(da && !da.innerHTML){ da.innerHTML='<p class="muted" style="font-size:13.5px;line-height:1.7;margin-top:12px">服務地址或視訊連結會用 Email 寄給你，也可以在「我的訂單」查看。</p>'; }
+    if(da && !da.innerHTML){ da.innerHTML='<p class="muted" style="font-size:13.5px;line-height:1.7;margin-top:12px">服務地址或視訊連結會用 Email 寄給你，<br>也可以在「我的訂單」查看。</p>'; }
     if(da && window.RWAddCal && when){ da.insertAdjacentHTML('beforeend',RWAddCal.html({when:when, svc:svcFull, title:'彩之語｜'+(guide.name||'引路人')+' '+(planTxt||''), place:(acc&&acc.address)||placeTxt||'', ref:ref, note:'引路人：'+(guide.name||'')})); RWAddCal.bind(da); }   // 加入手機行事曆
     $('#done-summary').innerHTML=$('#pay-summary').innerHTML+(cpWarn?'<div class="cperr" style="margin-top:8px">'+esc(cpWarn)+'，這筆先以原價計算，請聯絡官方 LINE 協助。</div>':'')+(plan&&plan.pkg?(pkWarn?'<div class="cperr" style="margin-top:8px">'+esc(pkWarn)+'，請聯絡官方 LINE 協助。</div>':'<div class="cpok" style="margin-top:8px"><span>課程已開通，共 '+plan.pkg.sessions+' 堂，可在「會員中心 → 我的課程」查看</span></div>'):'');
     $('#book-pay').style.display='none';
@@ -641,7 +646,7 @@ $('#do-submit').onclick=async function(){
     var m=((e&&e.message)||'請稍後再試')+'';
     if(/時段/.test(m)){
       SEL_WHEN=''; try{ refreshSlots(); }catch(_){}
-      $('#book-pay').style.display='none'; $('#book-form').style.display='block';
+      $('#book-pay').style.display='none'; gTop(true); $('#book-form').style.display='block';
       var fe=$('#form-err'); if(fe) fe.textContent='這個時段剛被約走了，請重新選擇時段';
       $('#book-form').scrollIntoView({behavior:'smooth',block:'start'});
     } else { err.textContent='送出失敗：'+m.slice(0,140); }
