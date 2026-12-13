@@ -125,6 +125,10 @@
   .cust label{display:flex;flex-direction:column;font-size:11.5px;color:var(--soft);gap:4px}
   .cust .in{font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:9px;padding:8px 10px;outline:none}
   .cust .in:focus{border-color:#C9A7DE;background:#fff}
+  .cust .gp-form{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .cust .gp-form .in{box-sizing:border-box;height:40px;padding-top:0;padding-bottom:0}.cust .gp-form .in:disabled{opacity:.55}
+  .cust .gp-pkg{align-items:flex-start;gap:8px;margin-top:10px;font-size:13px;color:var(--ink);line-height:1.6;cursor:pointer}.cust .gp-pkg input{margin-top:4px}.cust .gp-pkg b{color:var(--brush);font-weight:600}.cust .gp-pkg small{color:var(--soft);font-size:12px}
+  .cust .gp-amsg{font-size:12px;min-height:1.3em;margin-top:6px}.cust .gp-amsg:empty{min-height:0;margin-top:0}
   .notes-l{margin-top:10px}
   .gloc-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FBF6EC}
   .gloc-h{font-size:12.5px;color:var(--soft);font-weight:500}.gloc-h span{font-weight:400}
@@ -908,7 +912,7 @@
 <script src="cal-ui.js?v=20261119"></script>
 <script src="slot-ui.js?v=20261126"></script>
 <script src="course-ui.js?v=20261125"></script>
-<script src="cat-ui.js?v=20261212a"></script>
+<script src="cat-ui.js?v=20261213a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 var db = supabase.createClient(window.SUPA.url, window.SUPA.key);
@@ -1372,6 +1376,10 @@ function guideCard(g){
 // 引路人的三格數字：預約筆數、有效營收、客戶數（跟交易紀錄同一份資料）
 function guideStatsOf(id){ var n=0, amt=0, cs={}; TX.forEach(function(t){ if(t.guide_id!==id || isShopTx(t)) return; if(t.status==='已取消'||t.status==='已退費') return; n++; amt+=Number(t.amount||0); if(t.customer_id) cs[t.customer_id]=1; }); return {n:n, amt:amt, c:Object.keys(cs).length}; }
 function unitMinutes(u){ u=String(u||''); var m=/([\d.]+)\s*小時/.exec(u); if(m) return Math.round(Number(m[1])*60); m=/(\d+)\s*分鐘/.exec(u); return m?Number(m[1]):0; }
+var GP_UNITS=['小時','分鐘','次','題','堂','天'], GP_QTY={'小時':[1,1.5,2,2.5,3,4],'分鐘':[15,20,30,45,60,90,120],'次':[1,2,3,5,10],'題':[1,2,3,5,10],'堂':[1,2,3,4,6,8,10,12],'天':[1,2,3,5,7]};
+function gpCats(g){ var L=[]; ((g&&g.services)||[]).forEach(function(c){ c=String(c==null?'':c).trim(); if(c && L.indexOf(c)<0) L.push(c); }); return L; }
+function gpItemOpts(g){ var L=gpCats(g); return L.length?'<option value="">選項目</option>'+L.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join(''):'<option value="">先在上面「分類」選分類</option>'; }
+function gpQtyOpts(u){ return u?(GP_QTY[u]||[1,2,3]).map(function(n){ return '<option value="'+n+'">'+n+'</option>'; }).join(''):'<option value="">—</option>'; }
 function guidePlansHtml(g){
   var mine=GPLANS.filter(function(p){return p.guide_id===g.id;});
   var list = mine.length ? mine.map(function(p){
@@ -1386,13 +1394,16 @@ function guidePlansHtml(g){
   return '<div class="gplans" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#FBF6EC">'+
     '<div style="font-size:12.5px;color:var(--soft);font-weight:500;margin-bottom:2px">方案審核（核准後才會出現在客戶預約頁）</div>'+
     list+
-    '<div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;align-items:center">'+
-      '<input class="in gp-nl" placeholder="方案名稱（含項目，例：塔羅 1 小時）" style="flex:1;min-width:150px">'+
-      '<input class="in gp-np" type="number" min="0" placeholder="價格" style="width:84px">'+
-      '<input class="in gp-nu" placeholder="時數/次數 如2小時" style="width:120px">'+
-      '<input class="in gp-ns" type="number" min="0" max="100" placeholder="分次堂數（選填）" title="套裝課程：填 10 代表客人買 10 堂、每次預約扣 1 堂" style="width:128px">'+
+    // 新增方案：跟引路人後台「我的方案」同樣的選項（項目＝這位引路人的分類、價格、數量＋單位、分次使用）
+    '<div class="gp-form">'+
+      '<select class="in gp-ni" aria-label="方案項目" style="flex:1;min-width:150px">'+gpItemOpts(g)+'</select>'+
+      '<input class="in gp-np" type="number" min="0" placeholder="價格" aria-label="價格" style="width:84px">'+
+      '<select class="in gp-nq" aria-label="數量" style="width:72px">'+gpQtyOpts(GP_UNITS[0])+'</select>'+
+      '<select class="in gp-nu" aria-label="單位" style="width:94px">'+GP_UNITS.map(function(u){ return '<option value="'+u+'">'+u+'</option>'; }).join('')+'<option value="">不指定</option></select>'+
       '<button class="del gp-add" style="color:#4A3A2A;background:var(--rainbow);text-decoration:none;border-radius:999px;padding:7px 15px">新增並核准</button>'+
     '</div>'+
+    '<label class="gp-pkg" style="display:none"><input type="checkbox"> <span><b>分次使用（套裝課程）</b><br><small class="gp-pkgtip">客人付一次錢買好幾堂，之後每次預約扣 1 堂，系統幫你記用了幾堂、剩幾堂</small></span></label>'+
+    '<div class="gp-amsg" aria-live="polite"></div>'+
   '</div>';
 }
 function bindGuidePlans(el){
@@ -1408,16 +1419,25 @@ function bindGuidePlans(el){
     var pd=row.querySelector('[data-pdel]');
     if(pd) pd.onclick=async function(){ if(!confirm('刪除這個方案？'))return; var r=await db.from('guide_plans').update({deleted:true}).eq('id',pid); if(r.error){ alert('刪除失敗：'+r.error.message); return; } GPLANS=GPLANS.filter(function(x){return x.id!==pid;}); pollNotif(); var g=guideById(id); var box=el.querySelector('.gplans'); if(g&&box){ box.outerHTML=guidePlansHtml(g); bindGuidePlans(el); } };
   });
-  var addb=el.querySelector('.gp-add');
+  var addb=el.querySelector('.gp-add'), ni=el.querySelector('.gp-ni'), np=el.querySelector('.gp-np'), nq=el.querySelector('.gp-nq'), nu=el.querySelector('.gp-nu'), pkr=el.querySelector('.gp-pkg'), pkc=pkr&&pkr.querySelector('input'), gm=el.querySelector('.gp-amsg');
+  function gmsg(t,c){ if(gm){ gm.textContent=t||''; gm.style.color=c||'var(--soft)'; } }
+  // 分次使用：單位是「堂／次」而且數量 2 以上才出現（跟引路人後台一樣）
+  function pkgShow(){ if(!pkr||!nu||!nq) return; var u=nu.value, q=Number(nq.value||0), ok=(u==='堂'||u==='次')&&q>=2; pkr.style.display=ok?'flex':'none'; if(!ok&&pkc) pkc.checked=false; var tip=pkr.querySelector('.gp-pkgtip'); if(tip&&ok) tip.textContent='客人付一次錢買 '+q+' '+u+'，之後每次預約扣 1 '+u+'，系統幫你記用了幾'+u+'、剩幾'+u; }
+  if(nu) nu.onchange=function(){ if(nq){ nq.innerHTML=gpQtyOpts(nu.value); nq.disabled=!nu.value; } pkgShow(); };
+  if(nq) nq.onchange=pkgShow;
   if(addb) addb.onclick=async function(){
-    var nl=el.querySelector('.gp-nl'), np=el.querySelector('.gp-np'), nu=el.querySelector('.gp-nu'), ns=el.querySelector('.gp-ns');
-    var label=(nl&&nl.value||'').trim(), price=Number(np&&np.value||0), unit=(nu&&nu.value||'').trim();
-    if(!label){ alert('請填方案名稱'); return; }
-    var sn=Number(ns&&ns.value||0), row0={guide_id:id,label:label,price:price,unit:unit||null,approved:true}; if(sn>=2) row0.sessions=Math.min(sn,100);
+    var label=(ni&&ni.value||'').trim(), price=Number(np&&np.value||0), u=(nu&&nu.value)||'', q=(nq&&nq.value)||'', unit=(u&&q)?(q+u):'';
+    if(!label){ gmsg(gpCats(guideById(id)).length?'請先選項目':'請先在上面「分類」選分類','#C0506A'); if(ni) ni.focus(); return; }
+    if(!np || String(np.value).trim()===''){ gmsg('請填價格','#C0506A'); if(np) np.focus(); return; }
+    if(!(price>=0)){ gmsg('價格請填數字','#C0506A'); if(np) np.focus(); return; }
+    var sn=(pkc&&pkc.checked)?Number(q)||0:0, row0={guide_id:id,label:label,price:price,unit:unit||null,approved:true}; if(sn>=2) row0.sessions=Math.min(sn,100);
+    gmsg('新增中…'); addb.disabled=true;
     var r=await db.from('guide_plans').insert(row0).select();
-    if(r.error){ alert('新增失敗：'+r.error.message); return; }
+    addb.disabled=false;
+    if(r.error){ gmsg('新增失敗：'+r.error.message+(row0.sessions&&/sessions/.test(r.error.message||'')?'（請先執行套裝課程的 SQL）':''),'#C0506A'); return; }
     if(r.data&&r.data[0]) GPLANS.unshift(r.data[0]);
     var g=guideById(id); var box=el.querySelector('.gplans'); if(g&&box){ box.outerHTML=guidePlansHtml(g); bindGuidePlans(el); }
+    var m2=el.querySelector('.gp-amsg'); if(m2){ m2.textContent='已新增並核准：'+label+(unit?' · '+unit:''); m2.style.color='#4F8E6E'; setTimeout(function(){ if(/^已新增/.test(m2.textContent)) m2.textContent=''; },2500); }
   };
 }
 // 引路人可預約時段：後台可直接點選新增／刪除（同引路人後台「我的開放時間」：選日期＋點半小時時段）
@@ -1638,6 +1658,7 @@ function bindGuideCats(el,id){
   RWCats.mount(host,{value:g.services||[], extra:otherGuideCats(),
     save:async function(list){ var r=await db.from('guides').update({services:list}).eq('id',id); if(r.error) throw new Error('存檔失敗'); },
     after:function(list){ var gg=guideById(id); if(gg) gg.services=list;
+      var it=el.querySelector('.gp-ni'); if(it){ var cur=it.value; it.innerHTML=gpItemOpts({services:list}); if(cur && Array.prototype.some.call(it.options,function(o){ return o.value===cur; })) it.value=cur; }
       var b=el.querySelector('[data-gtog="cat"]'), box=el.querySelector('[data-gtog-box="cat"]'), sp=b&&b.querySelector('span'); if(sp) sp.textContent=(list.join('、')||'還沒選')+'・'+(box&&box.hidden?'點開 ▾':'收起 ▴'); }
   });
 }
