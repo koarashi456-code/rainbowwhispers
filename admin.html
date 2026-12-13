@@ -94,6 +94,8 @@
   #glist .cd-grp .cd-tog:focus-visible{outline:2px solid #C9A7DE;outline-offset:-2px}
   #glist .cd-grp .cd-gbox,#glist .cd-grp [data-gloc-body]{background:#FBF6EC;border-top:1px solid #F1E7D6;padding:10px 12px 12px}
   #glist .cd-grp .gplans,#glist .cd-grp .gslots{margin:0!important;border:0!important;border-radius:0!important;padding:0!important;background:none!important}
+  #glist .cd-grp .gx-box+.gplans{margin-top:10px!important;padding-top:10px!important;border-top:1px solid #F1E7D6!important}
+  #glist [data-gcats] .rwcat-msg:empty{display:none}   /* 分類框：沒有訊息時下面不要空一塊（跟引路人後台一樣） */
   /* 方案列：時長、分次、核准排成一行（不要被 .cust label 變成上下排） */
   .cust .gp-row label,.cust .gp-pkg{flex-direction:row!important}
   .cust .gp-row label{align-items:center;gap:4px}
@@ -1336,8 +1338,7 @@ function guideCard(g){
     '<div class="cbody">'+
     '<div class="cd-meta"><span>'+(jd?jd+' 加入・':'')+(g.portal_enabled?'已開通引路人後台':'還沒開通引路人後台')+'</span><button type="button" class="gp-rm" data-gp-del hidden>移除大頭照</button><span class="gp-msg" data-gp-msg></span><button type="button" class="a-chat" data-gchat>💬 私訊</button></div>'+
     '<div class="cd-grp">'+   // 收合列：跟列表一樣一個白框、一行一項
-    fold('cat','分類',esc((g.services||[]).join('、')||'還沒選'),guideCatsHtml(g))+
-    fold('pay','交易結算',st.n?'有效 '+st.n+' 筆・'+money(st.amt):'還沒有交易',guideSettleHtml(g))+
+    fold('plan','分類・方案',esc(catPlanHint(g)),guideCatsHtml(g)+guidePlansHtml(g))+   // 跟引路人後台「分類・方案」一樣：分類在上、方案在下
     '<div class="gloc-box">'+
       '<button type="button" class="gloc-tog cd-tog" data-gloc-tog aria-expanded="false">服務地點（實體）<span data-gloc-hint>點開 ▾</span></button>'+
       '<div data-gloc-body hidden>'+
@@ -1354,13 +1355,13 @@ function guideCard(g){
       '<div class="gx-l" style="margin-top:8px">接案上限 <span>（到了自動關掉剩下的時段；空白＝不限）</span></div>'+
       '<div class="gcap">每月最多 <input class="in" type="number" min="1" max="744" step="0.5" data-gcap="cap_month_hours" value="'+(g.cap_month_hours!=null?esc(g.cap_month_hours):'')+'" placeholder="不限"> 小時　每天最多 <input class="in" type="number" min="0.5" max="24" step="0.5" data-gcap="cap_day_hours" value="'+(g.cap_day_hours!=null?esc(g.cap_day_hours):'')+'" placeholder="不限"> 小時</div>'+
     '</div>')+
-    fold('plan','方案審核',mine.length+' 個方案'+(pend?'・'+pend+' 個待審':''),guidePlansHtml(g))+
     fold('slot','開放時段','引路人自己排',
     '<div class="gslots" data-gslots style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#FBF6EC">'+
       '<div style="font-size:12.5px;color:var(--soft);font-weight:500;margin-bottom:8px">開放時段（引路人自己設定，客戶只能從這些時段預約）</div>'+
       (g.availability ? '<div data-gs-legacy style="font-size:12px;color:var(--soft);background:#fff;border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin-bottom:8px">舊的文字說明：「'+esc(g.availability)+'」（客戶頁只在沒有開放時段時顯示）<button type="button" class="del" data-gs-clear style="margin-left:6px">清除</button></div>' : '')+
       '<div data-gslots-body style="color:var(--soft);font-size:12.5px">展開後載入…</div>'+
     '</div>')+
+    fold('pay','交易結算',st.n?'有效 '+st.n+' 筆・'+money(st.amt):'還沒有交易',guideSettleHtml(g))+
     '</div>'+
     '<div class="cd-foot"><label><input type="checkbox" data-f="portal_enabled" '+(g.portal_enabled?'checked':'')+'> 開通引路人後台</label></div>'+
     '<div class="cd-foot">'+
@@ -1395,6 +1396,9 @@ var GP_UNITS=['小時','分鐘','次','題','堂','天'], GP_QTY={'小時':[1,1.
 function gpCats(g){ var L=[]; ((g&&g.services)||[]).forEach(function(c){ c=String(c==null?'':c).trim(); if(c && L.indexOf(c)<0) L.push(c); }); return L; }
 function gpItemOpts(g){ var L=gpCats(g); return L.length?'<option value="">選項目</option>'+L.map(function(c){ return '<option value="'+esc(c)+'">'+esc(c)+'</option>'; }).join(''):'<option value="">先在上面「分類」選分類</option>'; }
 function gpQtyOpts(u){ return u?(GP_QTY[u]||[1,2,3]).map(function(n){ return '<option value="'+n+'">'+n+'</option>'; }).join(''):'<option value="">—</option>'; }
+// 「分類・方案」那一行右邊的摘要：分類・N 個方案・N 個待審
+function catPlanHint(g){ var mine=GPLANS.filter(function(p){ return p.guide_id===g.id; }), pend=mine.filter(function(p){ return !p.approved; }).length;
+  return (gpCats(g).join('、')||'還沒選分類')+'・'+mine.length+' 個方案'+(pend?'・'+pend+' 個待審':''); }
 function guidePlansHtml(g){
   var mine=GPLANS.filter(function(p){return p.guide_id===g.id;});
   var list = mine.length ? mine.map(function(p){
@@ -1674,7 +1678,7 @@ function bindGuideCats(el,id){
     save:async function(list){ var r=await db.from('guides').update({services:list}).eq('id',id); if(r.error) throw new Error('存檔失敗'); },
     after:function(list){ var gg=guideById(id); if(gg) gg.services=list;
       var it=el.querySelector('.gp-ni'); if(it){ var cur=it.value; it.innerHTML=gpItemOpts({services:list}); if(cur && Array.prototype.some.call(it.options,function(o){ return o.value===cur; })) it.value=cur; }
-      var b=el.querySelector('[data-gtog="cat"]'), box=el.querySelector('[data-gtog-box="cat"]'), sp=b&&b.querySelector('span'); if(sp) sp.textContent=(list.join('、')||'還沒選')+'・'+(box&&box.hidden?'點開 ▾':'收起 ▴'); }
+      var b=el.querySelector('[data-gtog="plan"]'), box=el.querySelector('[data-gtog-box="plan"]'), sp=b&&b.querySelector('span'); if(sp) sp.textContent=catPlanHint(gg||{id:id,services:list})+'・'+(box&&box.hidden?'點開 ▾':'收起 ▴'); }
   });
 }
 function bindGuides(){
