@@ -374,6 +374,7 @@
   .cust .cd-fr .cd-pkbtn b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cust .cd-fr .cd-pkbtn i{font-style:normal;font-size:11px;color:#B49A72;flex:none}
   .cust .cd-fr .cd-pkbtn.open{border-color:#C9A7DE;background:#fff}
+  .cust .cd-fr .cd-zod{flex:none;font-size:12.5px;color:#6E4F9E;white-space:nowrap}.cust .cd-fr .cd-zod:empty{display:none}
   .cust .cd-fr .cd-pkbtn.none{cursor:default;color:#B5A88E;display:flex;align-items:center}
   @media (hover:none) and (pointer:coarse){ .cust .cd-fr .cd-pkbtn{font-size:16px!important} }  /* 手機平板：跟其他輸入框一樣大（style.css 觸控裝置輸入框都是 16px） */
   #list .cust:not(.collapsed) .cright{display:none}
@@ -1163,6 +1164,7 @@ function card(c){
       fr('狀態','<select class="in" data-f="status">'+STATUSES.map(function(s){return '<option'+(c.status===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select>')+
       fr('地區','<input class="in" data-f="area" value="'+esc(c.area)+'" placeholder="—">')+
       '<div class="cd-pkgs" data-cpk>'+custPkgsHtml(c.id)+'</div>'+   // 套裝課程放在備註上面
+      fr('生日','<input class="in" type="date" data-f="birthday" value="'+esc(c.birthday||'')+'" min="1900-01-01" max="'+todayYmd()+'" aria-label="生日"><span class="cd-zod">'+zodiacOf(c.birthday)+'</span>')+   // 會員自己在會員中心設定（看星座運勢用），這裡也可以改
       fr('備註','<textarea class="in" data-f="notes" placeholder="記點什麼…">'+esc(c.notes)+'</textarea>',true)+
     '</div>'+
     '<div class="cd-foot"><label><input type="checkbox" data-f="is_paid" '+(c.is_paid?'checked':'')+'> 付費會員（會員中心顯示優惠）</label><span class="saved" data-saved></span><button class="del" data-del>刪除</button></div>'+
@@ -1172,6 +1174,10 @@ function card(c){
 // 客人的套裝課程（SQL：admin_packages、package_adjust、admin_transfer_package；畫面在 course-ui.js）
 // 套裝課程：跟其他欄位一樣一列「課程」，點框框才往下打開課程卡片（按了記錄一堂等等之後保持打開）
 var CPK_OPEN={};
+// 生日 → 星座（跟星座運勢 horoscope.js 同一套日期）
+var ZOD_N=['牡羊座','金牛座','雙子座','巨蟹座','獅子座','處女座','天秤座','天蠍座','射手座','摩羯座','水瓶座','雙魚座'], ZOD_S=[20,19,21,20,21,22,23,23,23,24,23,22];
+function zodiacOf(b){ var m=+String(b||'').slice(5,7), d=+String(b||'').slice(8,10); if(!(m>=1&&m<=12&&d>=1)) return ''; return ZOD_N[d>=ZOD_S[m-1]?(m+9)%12:(m+8)%12]; }
+function todayYmd(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function custPkgsHtml(cid){ if(!window.RWCourse) return ''; var L=PKGS.filter(function(k){ return k.customer_id===cid; }); if(!L.length) return '<div class="cd-fr"><span>課程</span><span class="in cd-pkbtn none">沒有套裝課程</span></div>'; var rem=L.reduce(function(a,k){ return a+(Number(k.remaining)||0); },0), op=!!CPK_OPEN[cid];
   return '<div class="cd-fr"><span>課程</span><button type="button" class="in cd-pkbtn'+(op?' open':'')+'" data-pktog aria-expanded="'+op+'" aria-label="套裝課程，點開看明細"><b>'+L.length+' 個・剩 '+rem+' 堂</b><i>'+(op?'▴':'▾')+'</i></button></div><div class="cd-pkbox"'+(op?'':' hidden')+'>'+L.map(function(k){ return RWCourse.card(k,'admin'); }).join('')+'</div>'; }
 async function reloadPkgs(){ try{ var pk=await db.rpc('admin_packages'); if(!pk.error && Array.isArray(pk.data)) PKGS=pk.data; }catch(e){} }
@@ -1226,6 +1232,7 @@ function bindCards(){
       inp.addEventListener('change',async function(){
         var f=inp.getAttribute('data-f'), val=(inp.type==='checkbox'?inp.checked:inp.value);
         if(f==='tags'){ val=val.split(/[,，、]/).map(function(s){return s.trim();}).filter(Boolean); }
+        if(f==='birthday'){ if(val && (!/^\d{4}-\d{2}-\d{2}$/.test(val) || val<'1900-01-01' || val>todayYmd())){ var s0=el.querySelector('[data-saved]'); s0.textContent='生日日期不對'; s0.style.color='#C0506A'; return; } val=val||null; var zd=el.querySelector('.cd-zod'); if(zd) zd.textContent=zodiacOf(val); }
         var patch={}; patch[f]=val;
         var s=el.querySelector('[data-saved]'); s.textContent='儲存中…'; s.style.color='var(--soft)';
         var r=await db.from('customers').update(patch).eq('id',id);
@@ -2362,8 +2369,27 @@ function relTime(s){
   if(diff<604800) return Math.floor(diff/86400)+' 天前';
   return (d.getMonth()+1)+'/'+d.getDate();
 }
-function buildNotifs(C,G,T,P,PL){
+function buildNotifs(C,G,T,P,PL,GC){
   var n=[];
+  // 引路人在自己的後台改設定（SQL：guide_change_log / admin_guide_changes）：同一位、同一天合成一則
+  var gcg={}, gco=[];
+  (GC||[]).forEach(function(r){
+    if(!r || !r.guide_id || !r.kind) return;
+    var dt=new Date(r.created_at||0), k=r.guide_id+'|'+(isNaN(dt)?'':new Date(dt.getTime()+8*36e5).toISOString().slice(0,10)), o=gcg[k];   // 台灣日期
+    if(!o){ o=gcg[k]={gid:r.guide_id,name:r.guide_name,ts:r.created_at,kinds:[]}; gco.push(o); }
+    if(new Date(r.created_at||0)>new Date(o.ts||0)) o.ts=r.created_at;
+    if(o.kinds.indexOf(r.kind)<0) o.kinds.push(r.kind);
+  });
+  gco.forEach(function(o){
+    var g=(G||[]).find(function(x){return x.id===o.gid;}) || guideById(o.gid);
+    n.push({
+      kind:'gset', cat:'member', ts:o.ts,
+      tag:'引路人更新設定', color:'#8DBFB0', tcolor:'#3F7A6A',
+      main:(g?esc(guideLabel(g)):(o.name?esc(o.name):'引路人'))+'　·　'+esc(o.kinds.join('、')),
+      sub:'引路人自己在後台改的　·　點這裡看最新資料',
+      tab:'guides', id:o.gid
+    });
+  });
   // 引路人在自己的後台新增方案（guide_plans.approved=false）：等官方審核；核准後就不再列出
   (PL||[]).forEach(function(p){
     if(p.approved || p.deleted) return;
@@ -2463,6 +2489,7 @@ function renderPanel(prevSeen){
       if(kind==='guide'){ var gf=$('#g-filter'); if(gf){ gf.value='待申請'; renderGuides(); } }
       if(kind==='plan'){ var pg=row.getAttribute('data-id'); if(pg && window.rwAdminOpenGuide){ window.rwAdminOpenGuide(pg); setTimeout(function(){ var b=document.querySelector('#glist .cust[data-id="'+pg+'"] [data-gtog="plan"]'); if(b && b.getAttribute('aria-expanded')!=='true') b.click(); var pr=b&&b.closest('.cust').querySelector('.gp-row[data-pid="'+row.getAttribute('data-pid')+'"]'); var to=pr||b; if(to) to.scrollIntoView({block:'center'}); if(pr){ pr.classList.add('gp-hl'); setTimeout(function(){ pr.classList.remove('gp-hl'); },2200); } },200); } }
       if(kind==='cancel'){ var tid=row.getAttribute('data-id'); if(tid) openTxDetail(tid); }
+      if(kind==='gset'){ var sg=row.getAttribute('data-id'); if(sg && window.rwAdminOpenGuide){ refreshGuide(sg).then(function(){ window.rwAdminOpenGuide(sg); }); } }
       if(kind==='refund'){ var cid=row.getAttribute('data-id'); setTimeout(function(){ var card=cid&&document.querySelector('#list .cust[data-id="'+cid+'"]'); if(!card) return; if(isM()) mOpenCard(card); else { card.classList.remove('collapsed'); card.scrollIntoView({block:'center'}); } },80); }
     };
   });
@@ -2485,15 +2512,30 @@ async function pollNotif(){
       db.from('transactions').select('*').order('created_at',{ascending:false}).limit(80),
       db.from('transactions').select('*').not('cancelled_at','is',null).order('cancelled_at',{ascending:false}).limit(30),
       db.from('course_packages').select('id,customer_id,label,refund_status,refund_amount,refund_fee,refund_requested_at,deleted').not('refund_requested_at','is',null).order('refund_requested_at',{ascending:false}).limit(30),
-      db.from('guide_plans').select('*').eq('approved',false).order('created_at',{ascending:false}).limit(30)
+      db.from('guide_plans').select('*').eq('approved',false).order('created_at',{ascending:false}).limit(30),
+      db.rpc('admin_guide_changes',{p_days:14})
     ]);
     var nd=function(x){return !x.deleted;};
     var T=(res[2].data||[]).slice(); ((res[3]&&!res[3].error&&res[3].data)||[]).forEach(function(x){ if(!T.some(function(y){ return y.id===x.id; })) T.push(x); });
     var PL=(res[5]&&!res[5].error&&res[5].data)?res[5].data:GPLANS;
     // 新的方案也放進引路人管理（待審核數字、方案審核那一格跟著更新）
     PL.forEach(function(p){ if(!p.deleted && !GPLANS.some(function(x){ return x.id===p.id; })) GPLANS.unshift(p); });
-    buildNotifs((res[0].data||[]).filter(nd),(res[1].data||[]).filter(nd),T.filter(nd),(res[4]&&!res[4].error&&res[4].data)||[],PL);
+    buildNotifs((res[0].data||[]).filter(nd),(res[1].data||[]).filter(nd),T.filter(nd),(res[4]&&!res[4].error&&res[4].data)||[],PL,(res[6]&&!res[6].error&&Array.isArray(res[6].data))?res[6].data:[]);
   }catch(e){}
+}
+// 點「引路人更新設定」：先重新抓這位引路人的資料和方案，打開的卡片才是最新的（有變回傳 true）
+async function refreshGuide(gid){
+  try{
+    var r=await Promise.all([db.from('guides').select('*').eq('id',gid).maybeSingle(), db.from('guide_plans').select('*').eq('guide_id',gid)]);
+    var ch=false, g=r[0]&&!r[0].error&&r[0].data;
+    if(g && g.id===gid && !g.deleted){ var i=GUIDES.findIndex(function(x){return x.id===gid;}); if(i>=0){ if(JSON.stringify(GUIDES[i])!==JSON.stringify(g)){ GUIDES[i]=g; ch=true; } } }
+    if(r[1] && !r[1].error && Array.isArray(r[1].data)){
+      var mine=r[1].data.filter(function(x){ return x.guide_id===gid && !x.deleted; }), old=GPLANS.filter(function(x){ return x.guide_id===gid; });
+      var key=function(a){ return JSON.stringify(a.slice().sort(function(x,y){ return String(x.id).localeCompare(String(y.id)); })); };
+      if(key(mine)!==key(old)){ GPLANS=GPLANS.filter(function(x){ return x.guide_id!==gid; }).concat(mine); ch=true; }
+    }
+    return ch;
+  }catch(e){ return false; }
 }
 function startNotifPoll(){ if(notifPollStarted) return; notifPollStarted=true; setInterval(pollNotif,45000); }
 
@@ -2768,6 +2810,6 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261213b"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
+<script src="nav.js?v=20261213c"></script>   <!-- 手機底部分頁列（首頁／測驗／每日一抽／引路人）跟網站一樣 -->
 </body>
 </html>

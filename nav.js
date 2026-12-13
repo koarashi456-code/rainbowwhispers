@@ -239,7 +239,10 @@ window.addEventListener('load',function(){
       '.rw-nh{position:sticky;top:0;background:#fff;padding:12px 14px 8px;border-bottom:1px solid var(--line);font-family:"Noto Serif TC",serif;font-weight:600;color:var(--brush);font-size:15px;display:flex;justify-content:space-between;align-items:baseline}.rw-nh a{font-family:"Noto Sans TC",sans-serif;font-weight:400;font-size:12px;color:var(--brush)}'+
       '.rw-ni{display:block;text-decoration:none;color:var(--ink);padding:11px 14px;border-bottom:1px solid var(--line)}.rw-ni:last-child{border-bottom:0}.rw-ni.new{background:#FBF1E2}.rw-ni.pin{background:#F1F8F2}'+
       '.rw-ni .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;color:var(--brush)}.rw-ni .t small{font-weight:400;font-size:12px;color:#8F7550;white-space:nowrap}.rw-ni .t i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}.rw-ni .b{font-size:12.5px;color:var(--soft);margin-top:2px}'+
-      '.rw-nempty{padding:28px 16px;text-align:center;color:var(--soft);font-size:13.5px}';
+      '.rw-nempty{padding:28px 16px;text-align:center;color:var(--soft);font-size:13.5px}'+
+      '.rw-ntop{position:sticky;top:0;z-index:1;background:#fff}.rw-ntop .rw-nh{position:static}'+
+      '.rw-nf{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}'+
+      '.rw-nf button{font:inherit;font-size:12.5px;color:var(--soft);background:#F7EEDF;border:0;border-radius:999px;min-height:32px;padding:0 12px;cursor:pointer}.rw-nf button.on{background:var(--brush);color:#fff}';
     document.head.appendChild(css);
     var wrap=document.createElement('div'); wrap.className='rw-bell-wrap';
     wrap.innerHTML='<button type="button" class="rw-bell" id="rw-bell" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b id="rw-bell-n"></b></button>';
@@ -257,7 +260,19 @@ window.addEventListener('load',function(){
     function rest(q){ return fetch(window.SUPA.url+'/rest/v1/'+q,{headers:H()}).then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }); }
     // 會員：自己的通知
     // 私訊不放小鈴鐺（會員、引路人都一樣；右上角 💬 的紅點就會提醒）
-    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at}; }); }); }
+    // 我的通知分類：全部／預約／提醒／課程／商品（有的分類才出現；看 member_notices.kind，沒有就看標題）
+    var NCATS=[['all','全部'],['booking','預約'],['remind','提醒'],['course','課程'],['shop','商品'],['other','其他']], NCAT='all', LAST={pins:[],prev:''};
+    function ncat(x){ var k=String(x.kind||''), t=String(x.title||'');
+      if(k==='shop') return 'shop';
+      if(/^remind/.test(k)) return 'remind';
+      if(k==='refund') return 'course';
+      if(/^(booking|status|reschedule|video)$/.test(k)) return /商品/.test(t)?'shop':'booking';
+      if(/商品|出貨/.test(t)) return 'shop';
+      if(/提醒/.test(t)) return 'remind';
+      if(/課程/.test(t)) return 'course';
+      if(/預約|改期|視訊|出席|服務已完成|已退費|取消/.test(t)) return 'booking';
+      return 'other'; }
+    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
     // 管理員：跟後台鈴鐺一樣的通知（新會員、測驗、引路人申請、新預約、會員取消）
     function loadAdmin(){
       return Promise.all([
@@ -285,18 +300,27 @@ window.addEventListener('load',function(){
     }
     // 會員：24 小時內的預約置頂提醒（不算未讀）
     // 會員：系統自動提醒（SQL：my_reminders → 明天的預約、還沒付款、該約下一堂）；還沒跑 SQL 時退回舊的「24 小時內預約」
-    function reminders(){ if(isAdmin) return Promise.resolve([]); return rpc('my_reminders').then(function(d){ if(Array.isArray(d)) return d.map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html'}; }); return remindersOld(); }); }
+    function reminders(){ if(isAdmin) return Promise.resolve([]); return rpc('my_reminders').then(function(d){ if(Array.isArray(d)) return d.map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',cat:'remind'}; }); return remindersOld(); }).then(function(l){ return (l||[]).map(function(x){ x.cat='remind'; return x; }); }); }
     function remindersOld(){ return rpc('my_account').then(function(d){ var out=[], now=Date.now(); ((d&&d.orders)||[]).forEach(function(o){ if(o.status!=='已預約' || !o.appointment_at || /^商品：/.test(String(o.service||''))) return; var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(o.appointment_at); if(!m) return; var t=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime(); if(t>now && t-now<=86400e3) out.push({title:'提醒：'+(new Date(t).getDate()===new Date().getDate()?'今天':'明天')+' '+m[4]+':'+m[5]+' 有預約',body:(o.guide_name||'引路人')+'　'+(o.service||''),link:'orders.html'}); }); return out; }); }
     var load=isAdmin?loadAdmin:loadMember;
-    function draw(pins,prev){ var h='<div class="rw-nh"><span>'+(isAdmin?'後台通知':'我的通知')+'</span>'+(isAdmin?'<a href="admin.html">到後台 ›</a>':'')+'</div>';
+    function draw(pins,prev){ LAST={pins:pins||[],prev:prev}; var h='<div class="rw-ntop"><div class="rw-nh"><span>'+(isAdmin?'後台通知':'我的通知')+'</span>'+(isAdmin?'<a href="admin.html">到後台 ›</a>':'')+'</div>';
+      var list=LIST;
+      if(!isAdmin){
+        var has={}; LIST.concat(pins||[]).forEach(function(x){ has[x.cat||'other']=1; });
+        var cats=NCATS.filter(function(c){ return c[0]==='all' || has[c[0]]; });
+        if(NCAT!=='all' && !has[NCAT]) NCAT='all';
+        if(cats.length>1) h+='<div class="rw-nf" role="group" aria-label="通知分類">'+cats.map(function(c){ return '<button type="button" data-ncat="'+c[0]+'" aria-pressed="'+(NCAT===c[0])+'"'+(NCAT===c[0]?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</div>';
+        if(NCAT!=='all'){ pins=(pins||[]).filter(function(x){ return x.cat===NCAT; }); list=LIST.filter(function(x){ return (x.cat||'other')===NCAT; }); }
+      }
+      h+='</div>';
       h+=(pins||[]).map(function(x){ return '<a class="rw-ni pin" href="'+esc(x.link)+'"><div class="t"><span>'+esc(x.title)+'</span></div><div class="b">'+esc(x.body)+'</div></a>'; }).join('');
-      h+=LIST.length?LIST.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(isAdmin?'目前沒有新通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
+      h+=list.length?list.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(isAdmin?'目前沒有新通知':NCAT!=='all'?'目前沒有這類通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
       panel.innerHTML=h; }
     function refresh(){ rwWithSupa(function(){ load().then(function(l){ LIST=l||[]; badge(); }); }); }
     document.getElementById('rw-bell').onclick=function(e){ e.stopPropagation();
-      if(panel.classList.toggle('on')){ var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge();
+      if(panel.classList.toggle('on')){ NCAT='all'; var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge();
         rwWithSupa(function(){ Promise.all([load(),reminders()]).then(function(r){ LIST=r[0]||LIST; draw(r[1],prev); badge(); }); }); } };
-    panel.addEventListener('click',function(e){ e.stopPropagation(); });
+    panel.addEventListener('click',function(e){ e.stopPropagation(); var c=e.target.closest('[data-ncat]'); if(c){ NCAT=c.getAttribute('data-ncat'); draw(LAST.pins,LAST.prev); } });
     document.addEventListener('click',function(){ panel.classList.remove('on'); });
     refresh(); setInterval(refresh,60000);
   }catch(e){}
