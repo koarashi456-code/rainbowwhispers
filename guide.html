@@ -29,6 +29,7 @@
   .cta-big:hover{filter:brightness(.97)}
 
   .sec-title{font-family:"Noto Serif TC",serif;font-size:18px;color:var(--brush);margin:26px 4px 12px}
+  #content.no-top .sec-title{margin-top:4px}   /* 確認訂單時上面沒有介紹卡，標題不用再空一大段 */
   .fcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 20px}
   .field{margin-bottom:15px}
   .lbl{font-size:13px;font-weight:500;color:var(--brush);margin-bottom:6px}
@@ -156,7 +157,7 @@
   </div>
 
   <div id="content" style="display:none">
-    <a class="rw-textlink" href="booking.html#pick" style="display:inline-block;margin-bottom:14px">← 預約引路人</a>
+    <a class="rw-textlink" id="top-back" href="booking.html#pick" style="display:inline-block;margin-bottom:14px">← 預約引路人</a>
 
     <!-- 引路人介紹卡 -->
     <div class="gcard" id="gcard"></div>
@@ -564,11 +565,14 @@ $('#to-pay').onclick=function(){
   var sb=$('#do-submit'); if(sb){ sb.disabled=needAgree; sb.style.opacity=needAgree?'.5':''; }
   var ag=$('#pk-agree'); if(ag) ag.onchange=function(){ if(sb){ sb.disabled=!ag.checked; sb.style.opacity=ag.checked?'':'.5'; } var pe=$('#pay-err'); if(pe && ag.checked) pe.textContent=''; };
   $('#book-form').style.display='none';
+  gTop(false);
   $('#book-pay').style.display='block';
   $('#book-pay').scrollIntoView({behavior:'smooth',block:'start'});
 };
+// 確認訂單（和預約成功）時，上面的引路人介紹卡跟「← 預約引路人」先藏起來；回上一步修改再出現
+function gTop(on){ var c=$('#gcard'), b=$('#top-back'), w=$('#content'); if(c) c.style.display=on?'':'none'; if(b) b.style.display=on?'inline-block':'none'; if(w) w.classList.toggle('no-top',!on); }
 
-$('#back-form').onclick=function(){ $('#book-pay').style.display='none'; $('#book-form').style.display='block'; $('#book-form').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('#back-form').onclick=function(){ $('#book-pay').style.display='none'; gTop(true); $('#book-form').style.display='block'; $('#book-form').scrollIntoView({behavior:'smooth',block:'start'}); };
 
 $('#do-submit').onclick=async function(){
   var btn=this, err=$('#pay-err'); err.textContent='';
@@ -641,7 +645,7 @@ $('#do-submit').onclick=async function(){
     var m=((e&&e.message)||'請稍後再試')+'';
     if(/時段/.test(m)){
       SEL_WHEN=''; try{ refreshSlots(); }catch(_){}
-      $('#book-pay').style.display='none'; $('#book-form').style.display='block';
+      $('#book-pay').style.display='none'; gTop(true); $('#book-form').style.display='block';
       var fe=$('#form-err'); if(fe) fe.textContent='這個時段剛被約走了，請重新選擇時段';
       $('#book-form').scrollIntoView({behavior:'smooth',block:'start'});
     } else { err.textContent='送出失敗：'+m.slice(0,140); }
