@@ -260,8 +260,10 @@ window.addEventListener('load',function(){
     function rest(q){ return fetch(window.SUPA.url+'/rest/v1/'+q,{headers:H()}).then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }); }
     // 會員：自己的通知
     // 私訊不放小鈴鐺（會員、引路人都一樣；右上角 💬 的紅點就會提醒）
-    // 我的通知分類：全部／預約／提醒／課程／商品（有的分類才出現；看 member_notices.kind，沒有就看標題）
+    // 我的通知分類：全部／預約／提醒／課程／商品（有的分類才出現；看 member_notices.kind，沒有就看標題）；管理員的後台通知用 ACATS
     var NCATS=[['all','全部'],['booking','預約'],['remind','提醒'],['course','課程'],['shop','商品'],['other','其他']], NCAT='all', LAST={pins:[],prev:''};
+    // 管理員的「後台通知」：分類跟後台小鈴鐺一樣（全部｜測驗｜會員・引路人｜預約），四個都固定顯示
+    var ACATS=[['all','全部'],['quiz','測驗'],['member','會員・引路人'],['booking','預約']];
     function ncat(x){ var k=String(x.kind||''), t=String(x.title||'');
       if(k==='shop') return 'shop';
       if(/^remind/.test(k)) return 'remind';
@@ -273,26 +275,36 @@ window.addEventListener('load',function(){
       if(/預約|改期|視訊|出席|服務已完成|已退費|取消/.test(t)) return 'booking';
       return 'other'; }
     function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
-    // 管理員：跟後台鈴鐺一樣的通知（新會員、測驗、引路人申請、新預約、會員取消）
+    // 管理員：跟後台鈴鐺一樣的通知（新會員、測驗、引路人申請、引路人新增方案、引路人更新設定、新預約、會員取消、課程退費）
     function loadAdmin(){
       return Promise.all([
         rest('customers?select=id,name,admin_alias,contact,source,result_type,topic,created_at,deleted&order=created_at.desc&limit=300'),
         rest('guides?select=id,name,pending,created_at,deleted&order=created_at.desc&limit=200'),
         rest('transactions?select=*&order=created_at.desc&limit=40'),
         rest('transactions?select=*&cancelled_at=not.is.null&order=cancelled_at.desc&limit=20'),
-        rest('course_packages?select=id,customer_id,label,refund_status,refund_amount,refund_requested_at&refund_status=eq.'+encodeURIComponent('申請中')+'&order=refund_requested_at.desc&limit=20')
+        rest('course_packages?select=id,customer_id,label,refund_status,refund_amount,refund_requested_at&refund_status=eq.'+encodeURIComponent('申請中')+'&order=refund_requested_at.desc&limit=20'),
+        rest('guide_plans?select=*&approved=eq.false&order=created_at.desc&limit=30'),
+        rpc('admin_guide_changes')
       ]).then(function(r){
         var C=(r[0]||[]).filter(function(x){ return !x.deleted; }), G=(r[1]||[]).filter(function(x){ return !x.deleted; }), T=(r[2]||[]).slice();
         (r[3]||[]).forEach(function(x){ if(!T.some(function(y){ return y.id===x.id; })) T.push(x); });
         var cn=function(id,t){ var c=C.find(function(x){ return x.id===id; }); return c?(c.admin_alias||c.name||c.contact||'客戶'):((t&&t.guest_name)?t.guest_name+'（訪客）':'客戶'); };
         var gn=function(id){ var g=G.find(function(x){ return x.id===id; }); return g?(g.name||'引路人'):'未指定引路人'; };
         var out=[];
-        (Array.isArray(r[4])?r[4]:[]).forEach(function(k){ out.push({dot:'#E0A15E',title:'課程退費申請',body:cn(k.customer_id)+'　·　'+(k.label||'套裝課程')+'　·　可退 $'+Number(k.refund_amount||0).toLocaleString(),ts:k.refund_requested_at,link:'admin.html'}); });
-        C.slice(0,40).forEach(function(c){ var m=c.source==='會員'; out.push({dot:m?'#6FB58C':'#7FA9C4',title:m?'新會員加入':'過路客完成測驗',body:(c.admin_alias||c.name||(m?'新會員':'過路客'))+(c.result_type?'　·　'+c.result_type:''),ts:c.created_at,link:'admin.html'}); });
-        G.forEach(function(g){ if(g.pending) out.push({dot:'#D8A85A',title:'新引路人申請',body:g.name||'（未具名）',ts:g.created_at,link:'admin.html'}); });
+        (Array.isArray(r[5])?r[5]:[]).forEach(function(p){ if(p.approved || p.deleted) return; out.push({dot:'#C9A7DE',cat:'member',title:'引路人新增方案',body:gn(p.guide_id)+'　·　'+(p.label||'方案')+'　·　$'+Number(p.price||0).toLocaleString()+'　·　待審核',ts:p.created_at,link:'admin.html#guide='+encodeURIComponent(p.guide_id)}); });
+        // 引路人自己改設定（SQL：admin_guide_changes）：同一位、同一天（台灣時間）合成一則
+        var gcg={};
+        (Array.isArray(r[6])?r[6]:[]).forEach(function(x){ if(!x || !x.guide_id || !x.kind) return; var d=new Date(x.created_at||0), k=x.guide_id+'|'+(isNaN(d)?'':new Date(d.getTime()+8*36e5).toISOString().slice(0,10)), o=gcg[k];
+          if(!o){ o=gcg[k]={dot:'#8DBFB0',cat:'member',title:'引路人更新設定',gid:x.guide_id,nm:x.guide_name,ts:x.created_at,kinds:[],link:'admin.html#guide='+encodeURIComponent(x.guide_id)}; out.push(o); }
+          if(new Date(x.created_at||0)>new Date(o.ts||0)) o.ts=x.created_at;
+          if(o.kinds.indexOf(x.kind)<0) o.kinds.push(x.kind); });
+        Object.keys(gcg).forEach(function(k){ var o=gcg[k], g=G.find(function(x){ return x.id===o.gid; }); o.body=((g&&g.name)||o.nm||'引路人')+'　·　'+o.kinds.join('、'); });
+        (Array.isArray(r[4])?r[4]:[]).forEach(function(k){ out.push({dot:'#E0A15E',cat:'booking',title:'課程退費申請',body:cn(k.customer_id)+'　·　'+(k.label||'套裝課程')+'　·　可退 $'+Number(k.refund_amount||0).toLocaleString(),ts:k.refund_requested_at,link:'admin.html'}); });
+        C.slice(0,40).forEach(function(c){ var m=c.source==='會員'; out.push({dot:m?'#6FB58C':'#7FA9C4',cat:m?'member':'quiz',title:m?'新會員加入':'過路客完成測驗',body:(c.admin_alias||c.name||(m?'新會員':'過路客'))+(c.result_type?'　·　'+c.result_type:''),ts:c.created_at,link:'admin.html'}); });
+        G.forEach(function(g){ if(g.pending) out.push({dot:'#D8A85A',cat:'member',title:'新引路人申請',body:g.name||'（未具名）',ts:g.created_at,link:'admin.html'}); });
         T.forEach(function(t){ if(t.deleted) return;
-          if(t.status==='已取消' && t.cancelled_at && /會員自行取消/.test(String(t.notes||''))){ var rf=(/應退 \$(\d+)/.exec(String(t.notes||''))||[])[1]; out.push({dot:'#E08A8A',title:'會員取消預約',body:cn(t.customer_id,t)+'　·　'+gn(t.guide_id)+'　·　'+wall(t.appointment_at)+(rf?'　·　應退 $'+Number(rf).toLocaleString():''),ts:t.cancelled_at,link:'admin.html'}); return; }
-          if(t.status==='已預約' && !/-C$/.test(String(t.order_ref||''))){ var shop=/^商品：/.test(String(t.service||'')); out.push({dot:'#B49BDD',title:shop?'新商品訂單':'新預約',body:cn(t.customer_id,t)+'　·　'+(shop?String(t.service).replace(/^商品：/,''):gn(t.guide_id)+'　·　'+wall(t.appointment_at))+'　·　$'+Number(t.amount||0).toLocaleString(),ts:t.created_at,link:'admin.html'}); }
+          if(t.status==='已取消' && t.cancelled_at && /會員自行取消/.test(String(t.notes||''))){ var rf=(/應退 \$(\d+)/.exec(String(t.notes||''))||[])[1]; out.push({dot:'#E08A8A',cat:'booking',title:'會員取消預約',body:cn(t.customer_id,t)+'　·　'+gn(t.guide_id)+'　·　'+wall(t.appointment_at)+(rf?'　·　應退 $'+Number(rf).toLocaleString():''),ts:t.cancelled_at,link:'admin.html'}); return; }
+          if(t.status==='已預約' && !/-C$/.test(String(t.order_ref||''))){ var shop=/^商品：/.test(String(t.service||'')); out.push({dot:'#B49BDD',cat:'booking',title:shop?'新商品訂單':'新預約',body:cn(t.customer_id,t)+'　·　'+(shop?String(t.service).replace(/^商品：/,''):gn(t.guide_id)+'　·　'+wall(t.appointment_at))+'　·　$'+Number(t.amount||0).toLocaleString(),ts:t.created_at,link:'admin.html'}); }
         });
         out.sort(function(a,b){ return new Date(b.ts||0)-new Date(a.ts||0); });
         return out.slice(0,40);
@@ -305,16 +317,16 @@ window.addEventListener('load',function(){
     var load=isAdmin?loadAdmin:loadMember;
     function draw(pins,prev){ LAST={pins:pins||[],prev:prev}; var h='<div class="rw-ntop"><div class="rw-nh"><span>'+(isAdmin?'後台通知':'我的通知')+'</span>'+(isAdmin?'<a href="admin.html">到後台 ›</a>':'')+'</div>';
       var list=LIST;
-      if(!isAdmin){
+      {
         var has={}; LIST.concat(pins||[]).forEach(function(x){ has[x.cat||'other']=1; });
-        var cats=NCATS.filter(function(c){ return c[0]==='all' || has[c[0]]; });
-        if(NCAT!=='all' && !has[NCAT]) NCAT='all';
+        var cats=isAdmin?ACATS:NCATS.filter(function(c){ return c[0]==='all' || has[c[0]]; });
+        if(!isAdmin && NCAT!=='all' && !has[NCAT]) NCAT='all';
         if(cats.length>1) h+='<div class="rw-nf" role="group" aria-label="通知分類">'+cats.map(function(c){ return '<button type="button" data-ncat="'+c[0]+'" aria-pressed="'+(NCAT===c[0])+'"'+(NCAT===c[0]?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</div>';
         if(NCAT!=='all'){ pins=(pins||[]).filter(function(x){ return x.cat===NCAT; }); list=LIST.filter(function(x){ return (x.cat||'other')===NCAT; }); }
       }
       h+='</div>';
       h+=(pins||[]).map(function(x){ return '<a class="rw-ni pin" href="'+esc(x.link)+'"><div class="t"><span>'+esc(x.title)+'</span></div><div class="b">'+esc(x.body)+'</div></a>'; }).join('');
-      h+=list.length?list.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(isAdmin?'目前沒有新通知':NCAT!=='all'?'目前沒有這類通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
+      h+=list.length?list.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(NCAT!=='all'?'目前沒有這類通知':isAdmin?'目前沒有新通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
       panel.innerHTML=h; }
     function refresh(){ rwWithSupa(function(){ load().then(function(l){ LIST=l||[]; badge(); }); }); }
     document.getElementById('rw-bell').onclick=function(e){ e.stopPropagation();
