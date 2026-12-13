@@ -1,6 +1,6 @@
 /* 彩之語：每日星座運勢
    首頁分類「星座運勢」、選單的「星座運勢」、網址 #horo 都會打開（用到才載這個檔，nav.js 的 rwHoro）。
-   會員登入、設定出生年月日才看得到：用出生年月日算出星座，打開直接看自己的；上面一排可以換星座看別人的。
+   會員登入、設定出生年月日才看得到：用出生年月日算出星座，打開直接看自己的（只看得到自己星座的運勢，不能換別的星座）。
    沒登入 → 請他登入／註冊；登入了還沒設定 → 在這裡直接填出生年月日（也可以在會員中心「基本資料」改）。
    出生年月日存在 customers.birthday（SQL：my_birthday、set_my_birthday）。
    每天 0 點換新：同一天、同一個星座，大家看到的都一樣（用「日期＋星座」挑下面的句子組合）。
@@ -116,10 +116,6 @@
     '.hr-msg{min-height:20px;font-size:13px;color:#C0506A;margin-top:6px}'+
     '.hr-gate .hr-ok{width:100%}.hr-ok[disabled]{opacity:.5;cursor:default}'+
     '.hr-wait{text-align:center;font-size:14px;color:#8C7963;padding:40px 0}'+
-    /* 換星座：左右滑的一排 */
-    '.hr-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px 4px;scroll-padding:0 18px}.hr-row::-webkit-scrollbar{display:none}'+
-    '.hr-ch{flex:none;font:inherit;font-size:13.5px;color:#5E4B37;background:rgba(255,253,248,.75);border:1px solid #EFE3CE;border-radius:999px;min-height:40px;padding:0 13px 0 10px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}'+
-    '.hr-ch .hr-gl{font-size:15px;color:var(--d)}.hr-ch.on{background:#6B4A33;border-color:#6B4A33;color:#FFFDF8;font-weight:600}.hr-ch.on .hr-gl{color:#FFFDF8}'+
     /* 今天的運勢 */
     '.hr-card{background:#FFFDF8;border:1px solid #EFE3CE;border-radius:22px;box-shadow:0 18px 40px -22px rgba(40,25,10,.45);overflow:hidden;position:relative}'+
     '.hr-band{height:8px;background:var(--c)}'+
@@ -146,8 +142,8 @@
     '.hr-ok{font:inherit;font-size:15.5px;font-weight:600;color:#FFFDF8;background:#6B4A33;box-shadow:0 8px 20px -10px rgba(74,58,42,.6);border:0;border-radius:999px;min-height:48px;padding:0 30px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:220px;box-sizing:border-box}'+
     '.hr-link{font:inherit;font-size:13.5px;color:#5E4B37;background:none;border:0;min-height:44px;padding:0 10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center}'+
     '.hr-note{text-align:center;font-size:11.5px;color:#8C7963;line-height:1.6}'+
-    '.hr-ok:active,.hr-link:active,.hr-x:active,.hr-ch:active{opacity:.7}'+
-    '.hr-ok:focus-visible,.hr-link:focus-visible,.hr-x:focus-visible,.hr-ch:focus-visible{outline:2px solid #6B4A33;outline-offset:3px}'+
+    '.hr-ok:active,.hr-link:active,.hr-x:active{opacity:.7}'+
+    '.hr-ok:focus-visible,.hr-link:focus-visible,.hr-x:focus-visible{outline:2px solid #6B4A33;outline-offset:3px}'+
     '@media (min-width:769px){.hr-wrap{padding-top:28px}}';
   var mask=null, lastFocus=null, MINE=-1;
   function css(){ if(document.getElementById('hr-css')) return; var s=document.createElement('style'); s.id='hr-css'; s.textContent=CSS; document.head.appendChild(s); }
@@ -188,7 +184,6 @@
   function drawSign(si){
     var s=SIGNS[si], el=ELEM[s.e], f=fortune(si,ymd(new Date()));
     mask.innerHTML='<div class="hr-wrap" style="--c:'+el.c+';--d:'+el.d+';--bg:'+el.bg+'">'+head()+
-      '<div class="hr-row" role="tablist" aria-label="換星座">'+SIGNS.map(function(x,i){ return '<button type="button" role="tab" aria-selected="'+(i===si)+'" class="hr-ch'+(i===si?' on':'')+'" data-hr-sign="'+i+'" style="--d:'+ELEM[x.e].d+'">'+glyph(x)+x.n+'</button>'; }).join('')+'</div>'+
       '<div class="hr-card" aria-live="polite"><div class="hr-band"></div><div class="hr-in">'+
         '<div class="hr-who"><span class="hr-sym">'+glyph(s)+'</span><div class="hr-nm">'+s.n+(si===MINE?'<small class="hr-me">你的星座</small>':'')+'<small>'+s.d+'・'+el.n+'星座</small></div><div class="hr-all">整體運勢'+stars(f.all,el.d)+'</div></div>'+
         '<div class="hr-head">'+esc(f.head)+'</div>'+
@@ -204,14 +199,12 @@
       '<div class="hr-try"><b>今天試試</b>'+esc(f.act)+'</div>'+
       '<div class="hr-btns"><button type="button" class="hr-ok" data-hr-draw>抽一張今天的彩虹卡</button><a class="hr-link" href="booking.html#pick">想好好聊聊？找引路人</a></div>'+
       '<div class="hr-note">每天 0 點更新・內容僅供參考<br>願你今天也被溫柔對待</div></div>';
-    var on=mask.querySelector('.hr-ch.on'); if(on){ var row=on.parentNode; row.scrollLeft=on.offsetLeft-row.clientWidth/2+on.offsetWidth/2; }
   }
   function open(){
     css(); lastFocus=document.activeElement;
     if(!mask){ mask=document.createElement('div'); mask.className='hr-mask'; mask.hidden=true; mask.setAttribute('role','dialog'); mask.setAttribute('aria-modal','true'); mask.setAttribute('aria-label','星座運勢');
       mask.addEventListener('click',function(e){
         if(e.target===mask || e.target.closest('[data-hr-x]')){ close(); return; }
-        var b=e.target.closest('[data-hr-sign]'); if(b){ drawSign(+b.getAttribute('data-hr-sign')); return; }
         if(e.target.closest('[data-hr-draw]')){ close(); if(window.rwDraw) window.rwDraw(); }
       });
       document.body.appendChild(mask); }

@@ -72,7 +72,7 @@ document.addEventListener('click',function(e){
 window.rwHoro=function(){
   if(window.RWHoro) return window.RWHoro.open();
   if(window._rwHoroLoading) return; window._rwHoroLoading=true;
-  var s=document.createElement('script'); s.src='horoscope.js?v=20261213a';
+  var s=document.createElement('script'); s.src='horoscope.js?v=20261213b';
   s.onload=function(){ window._rwHoroLoading=false; if(window.RWHoro) window.RWHoro.open(); };
   s.onerror=function(){ window._rwHoroLoading=false; };
   document.head.appendChild(s);
