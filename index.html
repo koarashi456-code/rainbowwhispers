@@ -77,9 +77,9 @@
   .hn-it .m{flex:1;min-width:0}
   .hn-chip{display:inline-block;font-size:12px;font-weight:500;color:#6A5741;background:#EFE6D8;border-radius:6px;padding:1px 7px;flex:none;line-height:18px}
   .hn-it b{display:block;font-size:15.5px;font-weight:600;color:var(--ink);line-height:1.45}
-  .hn-it small{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--soft);margin-top:4px;line-height:20px}   /* 第二行：左邊「免費／會員」小框，說明靠右 */
+  .hn-it small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--soft);margin-top:4px;line-height:20px}   /* 第二行：最前面「免費／會員」小框，後面接說明 */
   .hn-it small .d{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  /* 左邊的圖縮小（46px，跟兩行字一樣高），標題、小字都排成一行（電腦排兩欄，一樣一行）；很窄的手機字小一點 */
+  /* 手機：左邊的圖縮小（46px，跟兩行字一樣高），標題、小字都排成一行；很窄的手機字小一點（電腦版見下面，維持原本大圖三欄） */
   .hn-it b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:374px){ .hn-it b{font-size:14.5px} }
   /* 篩選小按鍵 */
@@ -99,14 +99,24 @@
   .hn-g .pr{font-size:15px;font-weight:700;color:var(--brush);margin-top:6px}.hn-g .pr small{font-size:12px;font-weight:500;color:var(--soft);margin-left:2px}
   .hn-empty{padding:0 var(--hn-pad);font-size:13.5px;color:var(--soft)}
   .hn-empty a{color:#3F7A5E}
-  /* 電腦（手機不變）：整頁內容最寬 800px、置中，左右留白跟標題列對齊；大圖卡一次一張、測驗（兩欄）／引路人改成換行排，不用左右滑 */
+  /* 電腦（手機不變）：整頁內容最寬 800px、置中，左右留白跟標題列對齊；大圖卡一次一張、測驗／引路人改成換行排，不用左右滑 */
   @media (min-width:769px){
     :root{--hn-pad:max(28px, calc(50% - 400px))}
     .hn{max-width:none}
     .hn-search{max-width:none}
     .hn-bn{height:220px}
-    .hn-list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 24px}
+    /* 測驗清單、每天來看看：電腦維持原本的樣子——一排三個、左邊大圖 84px、「免費／會員」在標題上面、標題可以兩行 */
+    .hn-list{display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px}
     .hn-it,.hn-it:first-child{border-top:0;padding-top:0}
+    .hn-it{gap:14px}
+    .hn-th{width:84px;height:84px;border-radius:16px}
+    .hn-th i{width:46px;height:46px}
+    .hn-th svg{width:24px;height:24px}
+    .hn-it .m{display:flex;flex-direction:column;align-items:flex-start}
+    .hn-it small{display:contents}
+    .hn-it .hn-chip{order:-1;padding:2px 8px;line-height:normal}
+    .hn-it b{align-self:stretch;white-space:normal;overflow:visible;margin-top:5px}
+    .hn-it small .d{white-space:normal;overflow:visible;margin-top:3px}
     .hn-flt{flex-wrap:wrap;overflow:visible}
     #hn-gl,#hn-ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px;overflow:visible}
     #hn-gl::after,#hn-ol::after{display:none}
