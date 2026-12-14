@@ -111,7 +111,7 @@ window.rwTour=function(kind,force){
   var go=function(){ if(window.RWTour) window.RWTour.start(kind||'member',!!force); };
   if(window.RWTour) return go();
   if(window._rwTourLoading) return; window._rwTourLoading=true;
-  var s=document.createElement('script'); s.src='tour.js?v=20261214a';
+  var s=document.createElement('script'); s.src='tour.js?v=20261214b';
   s.onload=function(){ window._rwTourLoading=false; go(); };
   s.onerror=function(){ window._rwTourLoading=false; };
   document.head.appendChild(s);
@@ -268,10 +268,11 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
       nav.addEventListener('click',function(e){ var a=e.target.closest('[data-gtab]'); if(!a) return; e.preventDefault(); var k=a.getAttribute('data-gtab'); if(window.rwGuideTab) window.rwGuideTab(k); }); }
     nav.setAttribute('aria-label',MODE==='guide'?'引路人分頁':'主要分頁'); nav.setAttribute('data-mode',MODE);
     nav.innerHTML=html();
-    if(MODE==='guide' && window.rwChatBadge) window.rwChatBadge(); }
+    if(window.rwChatBadge) window.rwChatBadge(); }   // 右上角 💬 的數字跟著換（會員那邊／引路人那邊）
   // 換下排：'guide'＝預約／私訊／設定，'member'＝原本的五個
   window.rwTabs=function(m){ m=m==='guide'?'guide':'member'; if(m===MODE && document.querySelector('.rw-tab')) return; MODE=m; if(document.body) mount(); };
   // 引路人下排：哪一個亮起來（私訊是跳出來的視窗，不算）
+  window.rwMode=function(){ return MODE; };   // 現在在會員那邊還是引路人後台
   window.rwTabOn=function(k){ GON=k; document.querySelectorAll('.rw-tab [data-gtab]').forEach(function(a){ var on=a.getAttribute('data-gtab')===k; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 })();
@@ -409,17 +410,18 @@ window.addEventListener('load',function(){
 });
 
 // 私訊（會員 ↔ 預約過的引路人、會員 ↔ 彩之語官方）：右上角 💬（小鈴鐺右邊；手機是最右上角），有新訊息顯示紅點；點了打開對話（用到才載 chat.js）
-// 引路人帳號：紅點也算客人傳來的，打開後上面可以切換「會員｜引路人」
+// 引路人帳號：會員那邊只看會員的對話；引路人後台（下排「私訊」、電腦右上角 💬）只看客人傳來的；首頁「引路人」按鈕上的紅色數字＝客人傳來還沒看的
 // 會員的清單最上面固定是「彩之語 官方」（#chat=official，客服聯絡的連結也用這個）
 // 網址 #chat、#chat=<引路人 id>、#chat=official（會員）、#gchat（引路人）也會打開
 // 管理員帳號：網站上的 💬 跟後台一樣（上面切換「會員｜引路人」）；在引路人頁按私訊＝以官方身分跟這位引路人聊
+function rwChatRole(){ return (window.rwMode&&window.rwMode()==='guide')?'guide':'member'; }
 function rwIsAdminTk(){ var tk=window.rwMemberToken&&window.rwMemberToken(); return !!tk && rwTokenSub(tk)===RW_ADMIN_UID; }
 window.rwChat=function(opt){
   opt=opt||{};
   if((!opt.role||opt.role==='member') && rwIsAdminTk()) opt=(opt.id&&opt.id!=='official')?{role:'admin_g',id:opt.id,name:opt.name||''}:{role:'admin',auto:true};
   if(window.RWChat) return window.RWChat.open(opt);
   if(window._rwChatLoading) return; window._rwChatLoading=true;
-  var s=document.createElement('script'); s.src='chat.js?v=20261207e';
+  var s=document.createElement('script'); s.src='chat.js?v=20261214b';
   s.onload=function(){ window._rwChatLoading=false; if(window.RWChat) window.RWChat.open(opt); };
   s.onerror=function(){ window._rwChatLoading=false; };
   document.head.appendChild(s);
@@ -441,19 +443,21 @@ window.addEventListener('load',function(){
       w.innerHTML='<button type="button" class="rw-bell rw-chatb" id="rw-chatb" aria-label="私訊">'+CHAT_SVG+'<b id="rw-chat-n"></b></button>';
       var bell=navIn.querySelector('.rw-bell-wrap'), cb=navIn.querySelector('.rw-burger-cb');
       navIn.insertBefore(w, bell?bell.nextSibling:(cb||navIn.querySelector('.rw-links')));   // 小鈴鐺右邊
-      document.getElementById('rw-chatb').onclick=function(e){ e.stopPropagation(); window.rwChat({}); };   // 引路人帳號可以在裡面切換會員／引路人
+      document.getElementById('rw-chatb').onclick=function(e){ e.stopPropagation(); window.rwChat({role:rwChatRole()}); };   // 引路人後台＝客人傳來的；其他＝會員的
     }
     // 沒有標題列的頁面（手機的會員中心）：放在頁面自己準備的位置
     document.querySelectorAll('[data-rw-chat-slot]').forEach(function(sl){ if(sl.querySelector('button')) return;
       sl.innerHTML='<button type="button" class="rw-bell rw-chatb" aria-label="私訊">'+CHAT_SVG+'<b class="rw-chat-n2"></b></button>';
-      sl.querySelector('button').onclick=function(){ window.rwChat({}); }; });
-    // 還沒看的私訊數（會員那邊＋引路人那邊加起來；不是引路人的話引路人那邊是 0）；管理員＝會員＋引路人傳給官方的
+      sl.querySelector('button').onclick=function(){ window.rwChat({role:rwChatRole()}); }; });
+    // 還沒看的私訊數：右上角 💬＝現在這邊的（會員那邊＝會員的、引路人後台＝客人傳來的）；管理員＝會員＋引路人傳給官方的
+    // 引路人下排「私訊」、首頁「引路人」按鈕（data-rw-gun）＝客人傳給引路人、還沒看的
     window.rwChatBadge=function(){ rwWithSupa(function(){
       var one=function(f){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'})
         .then(function(r){ return r.ok?r.json():0; }).then(function(n){ return n&&typeof n==='object'?(Number(n.m)||0)+(Number(n.g)||0):(Number(n)||0); }).catch(function(){ return 0; }); };
-      (rwTokenSub(tk)===RW_ADMIN_UID?Promise.all([one('admin_chat_unread'),0]):Promise.all([one('my_chat_unread'),one('guide_chat_unread')])).then(function(r){ var n=r[0]+r[1];
+      var adm=rwTokenSub(tk)===RW_ADMIN_UID;
+      (adm?Promise.all([one('admin_chat_unread'),0]):Promise.all([one('my_chat_unread'),one('guide_chat_unread')])).then(function(r){ var n=(!adm&&rwChatRole()==='guide')?r[1]:r[0];
           document.querySelectorAll('#rw-chat-n,.rw-chat-n2').forEach(function(b){ b.textContent=n>99?'99+':n; b.classList.toggle('on',n>0); });
-          var gb=document.getElementById('rw-gtab-n'), gn=r[1]; if(gb){ gb.textContent=gn>99?'99+':gn; gb.classList.toggle('on',gn>0); } }); }); };   // 引路人下排「私訊」：客人傳給引路人、還沒看的
+          var gn=r[1]; document.querySelectorAll('#rw-gtab-n,[data-rw-gun]').forEach(function(b){ b.textContent=gn>99?'99+':gn; b.classList.toggle('on',gn>0); }); }); }); };
     window.rwChatBadge(); setInterval(window.rwChatBadge,60000);
   }catch(e){}
 });
