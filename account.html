@@ -47,8 +47,8 @@
   .mc-top-acts .rw-bell{width:34px;height:34px;border:0;background:rgba(255,255,255,.6)}
   .mc-top-acts .rw-bell svg{width:17px;height:17px}
   /* 引路人後台（手機）：右上角也有 💬，客人的訊息從這裡回 */
-  .gp-top{position:relative;display:flex;justify-content:center;align-items:center;margin-bottom:18px;min-height:44px;padding:0 46px}   /* 左右各留 💬 的位置，小手機上不會疊到 */
-  .gp-top .seg{max-width:100%}
+  .gp-top{position:relative;display:flex;justify-content:center;align-items:center;min-height:44px;padding:0 46px}   /* 名字置中，電腦右邊是齒輪（設定） */
+  .gp-top .hi{margin-bottom:0}
   .gp-acts{position:absolute;right:0;top:50%;transform:translateY(-50%)}
   .gp-acts .rw-bell{width:40px;height:40px;border:0;background:rgba(255,255,255,.7)}
   .gp-acts .rw-bell svg{width:18px;height:18px}
@@ -441,7 +441,7 @@
   .gpage.g-bk .gpage-top{display:none}
   .g-gear{width:40px;height:40px}
   .g-gear[aria-pressed="true"]{background:#fff;box-shadow:0 3px 10px -4px rgba(120,90,60,.35)}
-  @media (max-width:768px){ #guide-portal .gp-acts,#guide-portal .g-settop{display:none} }
+  @media (max-width:768px){ #guide-portal .gp-acts,#guide-portal .g-settop{display:none} #guide-portal{margin-top:16px} }   /* 手機引路人後台上面有標題列，不用再空一大段 */
   .gpage-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px;text-align:left}
   .gpage-back{font:inherit;font-size:14px;color:var(--soft);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
   .gpage-h{font-family:"Noto Serif TC",serif;font-size:18px;font-weight:600;color:var(--brush)}
@@ -493,7 +493,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261214b"></script>
+<script src="nav.js?v=20261215a"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -595,8 +595,7 @@
 
 <!-- 引路人後台 -->
 <div id="guide-portal" class="member" style="display:none">
-  <div class="gp-top"><div class="seg" style="margin:0 auto"><button id="gseg-m" type="button">會員</button><button id="gseg-g" class="on" type="button">引路人</button></div><span class="gp-acts"><button type="button" class="mc-gear g-gear" id="g-gear" aria-label="設定" title="設定"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A6A44" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button></span></div>
-  <div class="hi" id="g-hi">引路人後台</div>
+  <div class="gp-top"><div class="hi" id="g-hi">引路人後台</div><span class="gp-acts"><button type="button" class="mc-gear g-gear" id="g-gear" aria-label="設定" title="設定"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A6A44" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button></span></div>
   <div class="who">跟總後台同步 · 只看得到預約你的客戶</div>
 
   <div class="gsec-lab">我的行程</div>
@@ -1364,7 +1363,6 @@ function loadMySlots(){
 }
 async function enterGuide(d){
   d=d||GUIDE_DATA; if(!d) return;
-  $('#gseg-g').classList.add('on'); $('#gseg-m').classList.remove('on');
   $('#g-hi').textContent=d.guide_name?('引路人・'+d.guide_name):'引路人後台';
   try{ if(location.hash!=='#guide') history.replaceState(null,'',location.pathname+location.search+'#guide'); }catch(e){}
   if(window.rwTabs) window.rwTabs('guide');
@@ -1826,7 +1824,7 @@ async function doLogout(){ try{await db.auth.signOut();}catch(e){} try{ if(typeo
 var glo=document.getElementById('g-logout'); if(glo) glo.onclick=doLogout;
 var mlo=document.getElementById('mc-logout'); if(mlo) mlo.onclick=doLogout;
 // 會員中心只放會員的東西；切換到引路人用首頁上面的「會員｜引路人」
-$('#gseg-m').onclick=function(){ location.href='index.html'; };   // 回會員那邊＝首頁（首頁上面也有「會員｜引路人」）
+// 切換會員／引路人：標題列 💬 右邊的「⇄ 會員／⇄ 引路人」（nav.js）
 // 引路人下排（手機）：預約＝行程月曆／交易紀錄、私訊＝客人傳來的訊息、設定＝個人設定、客戶管理、報表
 window.rwGuideTab=function(k){
   if(k==='chat'){ if(window.rwChat) window.rwChat({role:'guide'}); return; }

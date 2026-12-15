@@ -34,15 +34,6 @@
   .hn-promo .t{flex:1;min-width:0;line-height:1.4}
   .hn-promo a{flex:none;font-size:13px;font-weight:600;color:#fff;background:#06C755;border-radius:999px;padding:7px 14px;text-decoration:none}
   /* 會員｜引路人（引路人帳號才有） */
-  .hn-mode{display:flex;justify-content:center;margin:8px var(--hn-pad) 4px}
-  .hn-mode[hidden]{display:none}
-  .hn-mode .seg{display:flex;width:220px;background:#F1E9DC;border-radius:999px;padding:4px}
-  .hn-mode .seg button{flex:1;font:inherit;font-size:14px;color:var(--soft);background:none;border:0;border-radius:999px;min-height:36px;cursor:pointer}
-  .hn-mode .seg button.on{background:#fff;color:var(--brush);font-weight:600;box-shadow:0 3px 10px -4px rgba(120,90,60,.35)}
-  .hn-mode .seg button:focus-visible{outline:2px solid #C9A7DE;outline-offset:2px}
-  .hn-mode .seg button{position:relative}
-  .hn-gn{display:none;position:absolute;top:-4px;right:8px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#D4694E;color:#fff;font:700 11px/17px "Noto Sans TC",sans-serif;text-align:center}
-  .hn-gn.on{display:block}
   /* 搜尋框 */
   .hn-search{display:flex;align-items:center;gap:8px;margin:6px var(--hn-pad) 0;background:#F1E9DC;border-radius:14px;padding:0 14px;min-height:46px}
   .hn-search svg{flex:none;width:19px;height:19px;fill:none;stroke:#8F7A5E;stroke-width:1.9;stroke-linecap:round}
@@ -155,10 +146,9 @@
       <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
     </div>
   </div></nav>
-  <script src="nav.js?v=20261214b"></script>
+  <script src="nav.js?v=20261215a"></script>
 
   <!-- 引路人帳號才看得到：會員｜引路人（按「引路人」到引路人後台；nav.js 的 rwIsGuide） -->
-  <div class="hn-mode" id="hn-mode" hidden><div class="seg" role="group" aria-label="切換會員／引路人"><button type="button" class="on" aria-pressed="true">會員</button><button type="button" id="hn-to-guide" aria-pressed="false">引路人<b class="hn-gn" data-rw-gun></b></button></div></div>
 
   <label class="hn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="hn-q" type="search" placeholder="搜尋引路人、服務（塔羅、彩虹卡…）" aria-label="搜尋引路人或服務"></label>
 
@@ -224,8 +214,6 @@
   var px=$('#hn-promo-x'); if(px) px.onclick=function(){ ls('rw_hn_promo','x'); $('#hn-promo').remove(); };
 
   // 引路人帳號：上面多一個「會員｜引路人」，按「引路人」到引路人後台（下排會換成預約／私訊／設定）
-  if(window.rwIsGuide) window.rwIsGuide(function(g){ $('#hn-mode').hidden=!g; });
-  $('#hn-to-guide').onclick=function(){ location.href='account.html#guide'; };
 
   // 大圖卡頁數
   var bns=$('#hn-bns'), pg=$('#hn-pg'), nb=bns.children.length;
