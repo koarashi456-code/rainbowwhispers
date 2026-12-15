@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261212b">
+<link rel="stylesheet" href="style.css?v=20261215a">
 <style>
   .acc{max-width:380px;margin:6vh auto;padding:0 22px;text-align:center}
   .acc .logo{width:66px;height:66px;border-radius:50%;margin:0 auto 16px;background:conic-gradient(from 200deg,#E8927C,#F0C66B,#9FD49A,#7FC8D9,#A99BE0,#E6A3C3,#E8927C);opacity:.9}
@@ -351,7 +351,7 @@
   #g-members.nb-cust{position:relative}
   #g-members.nb-cust:not(.gx-mode){background:#FFFDF8;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0}  /* 客戶列表：跟交易紀錄一樣的外框、一行一筆 */
   #g-members.nb-cust::before{content:"";position:absolute;top:0;bottom:0;left:86px;width:1px;background:#F0CFCA;pointer-events:none}
-  #g-members.nb-cust.gx-mode::before{display:none}
+  #g-members.nb-cust.gx-mode::before,#g-members.nb-cust:has(>.gempty)::before{display:none}
   #g-members.nb-cust>.grow.gx{padding:0;border-top:1px solid #EEE4D3}
   #g-members.nb-cust>.grow.gx:first-child{border-top:0}
   #g-members.nb-cust .gx-sum{min-height:44px;padding:0 10px;gap:8px}
@@ -1260,8 +1260,8 @@ function gcMeta(m){
   return a.join('・'); }
 async function loadGuideCustomers(){
   var mx=$('#g-members'); if(!mx) return;
-  var r, TH=[]; try{ var rr=await Promise.all([db.rpc('my_guide_customers'), db.rpc('guide_chat_threads').catch(function(){ return null; })]); r=rr[0]; if(rr[1] && !rr[1].error && Array.isArray(rr[1].data)) TH=rr[1].data; }catch(e){ return; }
-  if(!r || r.error || !Array.isArray(r.data)) return;
+  var r, TH=[]; try{ var rr=await Promise.all([db.rpc('my_guide_customers'), db.rpc('guide_chat_threads').then(function(x){ return x; },function(){ return null; })]); r=rr[0]; if(rr[1] && !rr[1].error && Array.isArray(rr[1].data)) TH=rr[1].data; }catch(e){ gcFallback(mx); return; }
+  if(!r || r.error || !Array.isArray(r.data)){ gcFallback(mx); return; }
   var cs=r.data; GCUST=cs;
   if(!cs.length){ mx.innerHTML='<p class="gempty">還沒有預約你的客戶。</p>'; return; }
   var stc=function(st){ return st==='已完成'?'done':st==='未出席'?'noshow':(st==='已取消'||st==='已退費')?'cancel':''; };
@@ -1394,9 +1394,15 @@ async function loadGuidePkgs(){
     RWCourse.bind(box,L,{adjust:async function(id,d,at){ var x=await db.rpc('package_adjust',{p_package_id:id,p_delta:d,p_at:at,p_note:null}); if(x.error) throw new Error(x.error.message); }, done:function(){ loadGuidePkgs(); }});
   });
 }
-function custRowG(m){
-  return '<div class="grow"><div class="grow-top"><span class="grow-name">'+escA(m.name||'客戶')+'</span><span class="grow-amt">'+money(m.spend)+'</span></div>'
-    +'<div class="grow-sub">'+escA(m.contact||'—')+(m.phone?'　·　'+escA(m.phone):'')+(m.area?'　·　'+escA(m.area):'')+'　·　'+(m.bookings||0)+' 次</div></div>';
+// 客戶管理讀不到詳細資料（my_guide_customers）時：用 my_guide_data 的客戶，排成跟列表一樣的一行（點不進去）
+var GCUST0=[];
+function gcFallback(mx){
+  var cs=GCUST0||[];
+  if(!cs.length){ mx.innerHTML='<p class="gempty">還沒有預約你的客戶。</p>'; return; }
+  mx.innerHTML=cs.map(function(m){
+    return '<div class="grow gx" data-search="'+escA([m.name,m.contact,m.phone,m.area].filter(Boolean).join(' ').toLowerCase())+'"><div class="gx-sum" style="cursor:default"><span class="nb-d"><b>—</b></span><span class="nb-n gc-lname">'+escA(m.name||'客戶')+'</span><span class="nb-s">預約 '+(m.bookings||0)+' 筆</span><span class="nb-a">'+money(m.spend)+'</span></div></div>';
+  }).join('');
+  applyGuideSearch('g-members');
 }
 // 我的開放時間（可以分地點，畫面在 slot-ui.js；SQL：my_slots_v2、my_guide_places、add_my_slots_v2）
 var SLOT_ED=null;
@@ -1506,8 +1512,8 @@ async function enterGuide(d){
   bx.innerHTML='<div class="gbox">'+(tx.length ? tx.map(txRowG).join('') : '<p class="gempty">還沒有交易。</p>')+'</div>';
   loadGuideOrders();
   // 客戶管理
-  var cs=data.customers||[];
-  mx.innerHTML= cs.length ? cs.map(custRowG).join('') : '<p class="gempty">還沒有預約你的客戶。</p>';
+  GCUST0=data.customers||[];
+  mx.innerHTML='<p class="gempty">載入中…</p>';
   loadGuideCustomers();
 }
 

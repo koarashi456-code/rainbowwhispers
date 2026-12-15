@@ -88,3 +88,7 @@
 ## 試用版
 - 改動先放試用網頁給老闆看，說「可以」才上傳到正式網站
 - 改了 `.js`、`.css` 要更新每頁的 `?v=` 版本號，客人才不會看到舊的
+
+## 寫程式要注意（手機跑版、正式網站才會壞的）
+- **Supabase 的查詢（`db.rpc(...)`、`db.from(...)`）只有 `then`，沒有 `.catch`／`.finally`**：要接錯誤用 `.then(ok, ng)` 或 `try{ await … }catch(e){}`。寫成 `.catch` 在正式網站會直接出錯（試用版的假資料庫也照這樣做，才抓得到）。之前引路人後台「客戶管理」就是這樣停在舊版的列，手機跑版
+- **iPhone 的日期／時間欄位**（`input type=date|time`）：不會照 `width:100%` 縮，會撐開整頁；`style.css` 最下面統一處理（`-webkit-appearance:none`、`min-width:0`、沒填時最小高度），新的頁面記得載 `style.css`
