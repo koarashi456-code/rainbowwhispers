@@ -47,8 +47,8 @@
   .mc-top-acts .rw-bell{width:34px;height:34px;border:0;background:rgba(255,255,255,.6)}
   .mc-top-acts .rw-bell svg{width:17px;height:17px}
   /* 引路人後台（手機）：右上角也有 💬，客人的訊息從這裡回 */
-  .gp-top{position:relative;display:flex;justify-content:center;align-items:center;margin-bottom:18px;min-height:44px;padding:0 46px}   /* 左右各留 💬 的位置，小手機上不會疊到 */
-  .gp-top .seg{max-width:100%}
+  .gp-top{position:relative;display:flex;justify-content:center;align-items:center;min-height:44px;padding:0 46px}   /* 名字置中，電腦右邊是齒輪（設定） */
+  .gp-top .hi{margin-bottom:0}
   .gp-acts{position:absolute;right:0;top:50%;transform:translateY(-50%)}
   .gp-acts .rw-bell{width:40px;height:40px;border:0;background:rgba(255,255,255,.7)}
   .gp-acts .rw-bell svg{width:18px;height:18px}
@@ -346,16 +346,15 @@
   .gx-note-dot{font-size:11px;color:#B5713F}
   /* 客戶列表像筆記本：一人一行，淡淡橫線＋左邊紅色邊線（點進去看明細時不畫線） */
   #g-members.nb-cust{position:relative}
-  #g-members.nb-cust:not(.gx-mode){border:0;background:none;padding:0 4px}  /* 客戶列表不要外框 */
-  #g-members.nb-cust::before{content:"";position:absolute;top:0;bottom:0;left:82px;width:1px;background:#F0CFCA;pointer-events:none}
+  #g-members.nb-cust:not(.gx-mode){background:#FFFDF8;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0}  /* 客戶列表：跟交易紀錄一樣的外框、一行一筆 */
+  #g-members.nb-cust::before{content:"";position:absolute;top:0;bottom:0;left:86px;width:1px;background:#F0CFCA;pointer-events:none}
   #g-members.nb-cust.gx-mode::before{display:none}
   #g-members.nb-cust>.grow.gx{padding:0;border-top:1px solid #EEE4D3}
   #g-members.nb-cust>.grow.gx:first-child{border-top:0}
-  #g-members.nb-cust .gx-sum{min-height:46px;padding:0;gap:8px}
-  #g-members.nb-cust .gx-main{display:flex;align-items:center;gap:12px;font-size:13.5px}
-  #g-members.nb-cust .gx-main b{flex:none;width:72px;display:flex;align-items:center;gap:2px;min-width:0}
-  #g-members.nb-cust .gx-main b .gc-dname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #g-members.nb-cust .gx-main small{flex:1;min-width:0;margin:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #g-members.nb-cust .gx-sum{min-height:44px;padding:0 10px;gap:8px}
+  #g-members.nb-cust .gx-sum:active{background:#FBF6EC}
+  #g-members.nb-cust .gx-sum .cal-st{flex:none;font-size:11px;padding:1px 7px;margin:0;white-space:nowrap}
+  .gc-k.m{background:#E3F1E7;color:#3F7A56}.gc-k.g{background:#E4EEF6;color:#4C7393}   /* 會員＝綠、過路客＝藍（跟明細的頭像一樣） */
   #g-members.nb-cust .gx-pk{flex:none;font-size:11px;color:#6E4F9E;background:#EFE6F6;border-radius:999px;padding:1px 7px;white-space:nowrap}
   #g-members.nb-cust .gx-amt{font-size:13.5px;font-variant-numeric:tabular-nums}
   #g-members.nb-cust .gx-go{font-size:17px}
@@ -431,6 +430,17 @@
   .gmenu .gm-t{flex:1;min-width:0;font-size:15px;font-weight:500;color:var(--brush)}
   .gmenu .gm-t small{display:block;font-size:12px;font-weight:400;color:var(--soft);margin-top:2px}
   .gmenu .gm-go{flex:none;color:#C2A878;font-size:20px}
+  .g-tour{display:block;margin:16px auto 0;font:inherit;font-size:14px;color:var(--brush);background:none;border:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 12px;cursor:pointer}
+  /* 引路人後台：預約（我的行程｜交易紀錄）、設定（個人設定、客戶管理、報表）；手機用下排（nav.js）切換，電腦用右上角齒輪 */
+  .g-bseg{width:250px;margin:0 auto 14px}
+  .g-bseg button{position:relative;min-height:36px;padding:0}
+  .g-bseg button:focus-visible,.g-gear:focus-visible{outline:2px solid #C9A7DE;outline-offset:2px}
+  .g-bseg .g-bn{display:none;position:absolute;top:-4px;right:6px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#D4694E;color:#fff;font:700 11px/17px "Noto Sans TC",sans-serif;text-align:center}
+  .g-bseg .g-bn.on{display:block}
+  .gpage.g-bk .gpage-top{display:none}
+  .g-gear{width:40px;height:40px}
+  .g-gear[aria-pressed="true"]{background:#fff;box-shadow:0 3px 10px -4px rgba(120,90,60,.35)}
+  @media (max-width:768px){ #guide-portal .gp-acts,#guide-portal .g-settop,#g-menu [data-go="客戶管理"],#guide-portal .gpage.g-tabroot .gpage-back{display:none} #guide-portal{margin-top:16px} }   /* 手機引路人後台上面有標題列，不用再空一大段 */
   .gpage-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px;text-align:left}
   .gpage-back{font:inherit;font-size:14px;color:var(--soft);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
   .gpage-h{font-family:"Noto Serif TC",serif;font-size:18px;font-weight:600;color:var(--brush)}
@@ -456,7 +466,12 @@
   .gpl .gp-del{flex:none;border:0;background:none;color:#C0506A;font:inherit;font-size:12.5px;cursor:pointer;padding:6px 2px;min-height:32px}
 </style>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="彩之語">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="彩之語 Rainbow Whisper">
 <meta property="og:title" content="登入／會員｜彩之語 Rainbow Whisper">
@@ -482,7 +497,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261213d"></script>
+<script src="nav.js?v=20261215c"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -531,7 +546,6 @@
       <div class="mc-title">會員中心</div>
       <span class="mc-top-acts"><span data-rw-chat-slot></span><button class="mc-gear" id="mc-gear" title="設定"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A6A44" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button></span>
     </div>
-    <div class="seg" id="mseg" style="display:none"><button id="seg-m" class="on" type="button">會員</button><button id="seg-g" type="button">引路人</button></div>
   </div>
   <div class="prof">
     <div class="ava"><div><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#B5713F" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></div></div>
@@ -572,6 +586,7 @@
     <div class="irow link" id="mc-pw"><span class="il">改密碼</span><span class="chev">›</span></div>
     <a class="irow link" href="#chat=official" style="text-decoration:none"><span class="il">私訊客服</span><span class="iv"><small>直接在網站問</small><span class="chev">›</span></span></a>
     <a class="irow link" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener" style="text-decoration:none"><span class="il">官方 LINE</span><span class="chev">›</span></a>
+    <div class="irow link" id="mc-tour" role="button" tabindex="0"><span class="il">新手教學</span><span class="iv"><small>再看一次怎麼用</small><span class="chev">›</span></span></div>
     <div class="irow link" id="mc-logout"><span class="il" style="color:#C0506A">登出</span><span class="chev">›</span></div>
   </div>
   <div class="pwbox" id="mc-pwbox" style="display:none">
@@ -584,8 +599,7 @@
 
 <!-- 引路人後台 -->
 <div id="guide-portal" class="member" style="display:none">
-  <div class="gp-top"><div class="seg" style="margin:0 auto"><button id="gseg-m" type="button">會員</button><button id="gseg-g" class="on" type="button">引路人</button></div><span class="gp-acts" data-rw-chat-slot></span></div>
-  <div class="hi" id="g-hi">引路人後台</div>
+  <div class="gp-top"><div class="hi" id="g-hi">引路人後台</div><span class="gp-acts"><button type="button" class="mc-gear g-gear" id="g-gear" aria-label="設定" title="設定"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A6A44" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button></span></div>
   <div class="who">跟總後台同步 · 只看得到預約你的客戶</div>
 
   <div class="gsec-lab">我的行程</div>
@@ -671,7 +685,8 @@
   <input class="g-search" data-target="g-members" type="search" placeholder="搜尋 姓名／電話／信箱／地區／備註…">
   <div class="gbox nb-cust" id="g-members"></div>
 
-  <button class="lo" id="g-logout" style="margin-top:22px">登出</button>
+  <button type="button" class="g-tour" id="g-tour">新手教學</button>
+  <button class="lo" id="g-logout" style="margin-top:6px">登出</button>
 </div>
 
 <!-- 預約／購買明細（放在頁面最外層，從交易紀錄或客戶管理點開都看得到） -->
@@ -724,13 +739,14 @@ async function afterLogin(user){
   try{ var gr=await db.rpc('my_guide'); GUIDE_DATA=(!gr.error && gr.data && gr.data.enabled)?gr.data:null; }catch(e){ GUIDE_DATA=null; }
   var next=new URLSearchParams(location.search).get('next');
   if(next && !/^https?:|^\/\//i.test(next)){ try{ location.replace(next); return; }catch(e){} }
+  if(/^#g(uide|tour)$/.test(location.hash) && GUIDE_DATA){ var ft=location.hash==='#gtour'; enterGuide(GUIDE_DATA); if(ft) setTimeout(function(){ if(window.rwTour) window.rwTour('guide',true); },500); return; }   // 首頁按「引路人」來的
   enterMember(user);
 }
 
 function enterMember(o){
   o=o||CURRENT_USER||{}; CURRENT_USER=o;
-  $('#seg-m').classList.add('on'); $('#seg-g').classList.remove('on');
-  var mseg=$('#mseg'); if(mseg) mseg.style.display=GUIDE_DATA?'flex':'none'; // 只有引路人才看得到「會員／引路人」切換
+  if(/^#g(uide|tour)$/.test(location.hash)) try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  if(window.rwTabs) window.rwTabs('member');
   var nm=o.name || (o.user_metadata&&o.user_metadata.name) || '';
   var adm=$('#mc-admin'); if(adm) adm.style.display=(o.id && o.id===ADMIN_UID)?'':'none';   // 管理員：多一行「我的後台」
   $('#mc-name').textContent=nm||'會員';
@@ -943,11 +959,11 @@ function drawCalDetail(idx){
   if(nx) nx.onclick=function(){ CAL.m++; if(CAL.m>12){ CAL.m=1; CAL.y++; } drawCal(); };
   if(td) td.onclick=function(){ var t=new Date(); CAL.y=t.getFullYear(); CAL.m=t.getMonth()+1; CAL.sel=calTodayKey(); drawCal(); };
 })();
-// 引路人後台：條列選單 → 點進單一頁（不用下拉）
+// 引路人後台分兩邊：「預約」＝上面切換「我的行程｜交易紀錄」（一進來就是行程月曆）；「設定」＝下面這個選單
+var GBOOK=['我的行程','交易紀錄'], GBK='我的行程';
+// 手機的「客戶管理」在下排，設定選單只列個人設定、報表；電腦沒有下排，客戶管理也放在設定裡
 var GMENU=[
   {t:'個人設定',sub:'我的介紹、開放時間、分類・方案',ic:'⚙️',bg:'#EAD9F2'},
-  {t:'我的行程',sub:'看哪天有預約、還有哪些時段開放',ic:'📅',bg:'#FBE7CC'},
-  {t:'交易紀錄',sub:'每筆預約明細、確認客人有沒有來',ic:'🧾',bg:'#F4EAD4'},
   {t:'客戶管理',sub:'預約過你的客戶',ic:'👥',bg:'#E7DBF4'},
   {t:'報表',sub:'營收與付款方式統計',ic:'📊',bg:'#F6DDE3'}
 ];
@@ -957,11 +973,13 @@ function setupGuideMenu(){
   labs.forEach(function(lab){
     var page=document.createElement('div'); page.className='gpage'; page.setAttribute('data-t',lab.textContent.trim()); page.style.display='none';
     gp.insertBefore(page,lab);
-    var n=lab; while(n && n!==lo && !(n!==lab && n.classList && n.classList.contains('gsec-lab'))){ var nx=n.nextElementSibling; page.appendChild(n); n=nx; }
+    var n=lab; while(n && n!==lo && n.id!=='g-tour' && !(n!==lab && n.classList && n.classList.contains('gsec-lab'))){ var nx=n.nextElementSibling; page.appendChild(n); n=nx; }
     var top=document.createElement('div'); top.className='gpage-top';
     top.innerHTML='<button type="button" class="gpage-back">‹ 返回</button><span class="gpage-h">'+escA(page.getAttribute('data-t'))+'</span>';
     page.insertBefore(top,page.firstChild);
-    top.querySelector('button').onclick=function(){ showGuideMenu(); };
+    top.querySelector('button').onclick=function(){ showGuideSet(); };
+    if(GBOOK.indexOf(page.getAttribute('data-t'))>=0) page.classList.add('g-bk');   // 行程、交易紀錄：上面用切換鈕，不用「‹ 返回」
+    if(page.getAttribute('data-t')==='客戶管理') page.classList.add('g-tabroot');   // 手機：下排「客戶管理」直接到這頁，不用「‹ 返回」
   });
   var menu=document.createElement('div'); menu.className='gmenu'; menu.id='g-menu';
   menu.innerHTML=GMENU.filter(function(m){ return gp.querySelector('.gpage[data-t="'+m.t+'"]'); }).map(function(m){
@@ -969,9 +987,20 @@ function setupGuideMenu(){
   }).join('');
   var first=gp.querySelector('.gpage'); gp.insertBefore(menu,first);
   menu.querySelectorAll('[data-go]').forEach(function(b){ b.onclick=function(){ openGuidePage(b.getAttribute('data-go')); }; });
+  // 設定上面：電腦版「‹ 返回」回到預約（手機用下排）
+  var st=document.createElement('div'); st.className='gpage-top g-settop'; st.id='g-settop';
+  st.innerHTML='<button type="button" class="gpage-back">‹ 返回</button><span class="gpage-h">設定</span>';
+  st.querySelector('button').onclick=function(){ showGuideBook(); };
+  gp.insertBefore(st,menu);
+  // 預約：「我的行程｜交易紀錄」切換（跟「會員｜引路人」同樣子）
+  var bs=document.createElement('div'); bs.className='seg g-bseg'; bs.id='g-bseg'; bs.setAttribute('role','tablist'); bs.setAttribute('aria-label','預約');
+  bs.innerHTML=GBOOK.map(function(t){ return '<button type="button" role="tab" data-bk="'+t+'">'+t+(t==='交易紀錄'?'<b class="g-bn" id="g-bk-n"></b>':'')+'</button>'; }).join('');
+  bs.querySelectorAll('[data-bk]').forEach(function(b){ b.onclick=function(){ showGuideBook(b.getAttribute('data-bk')); }; });
+  gp.insertBefore(bs,first);
+  var gg=document.getElementById('g-gear'); if(gg) gg.onclick=function(){ if(gg.getAttribute('aria-pressed')==='true') showGuideBook(); else showGuideSet(); };
   // 個人設定：上面三個按鈕直接切換「我的介紹／開放時間／分類・方案」（不往下捲）
   gp.querySelectorAll('[data-gset]').forEach(function(b){ b.onclick=function(){ gsetTab(b.getAttribute('data-gset')); }; });
-  // 私訊不放這裡：右上角 💬 打開後切到「引路人」就是客人傳來的訊息
+  // 私訊不放這裡：右上角 💬（上面切換「會員｜引路人」，引路人＝客人傳來的訊息）
 }
 function gsetTab(k){
   var gp=document.getElementById('guide-portal'); if(!gp) return;
@@ -979,20 +1008,29 @@ function gsetTab(k){
   gp.querySelectorAll('.gset-pane').forEach(function(p){ p.hidden=p.getAttribute('data-pane')!==k; });
   var t=gp.querySelector('.gset-tabs'); if(t && t.getBoundingClientRect().top<0) window.scrollTo({top:Math.max(0,window.scrollY+t.getBoundingClientRect().top-12)});
 }
-function showGuideMenu(){
+// 畫面：page＝哪一頁（沒有＝設定選單）、tab＝下排哪一個亮（book 預約／cust 客戶管理／set 設定）
+function gView(page,tab){
   var gp=document.getElementById('guide-portal'); if(!gp) return;
-  gp.querySelectorAll('.gpage').forEach(function(p){ p.style.display='none'; });
-  var m=document.getElementById('g-menu'); if(m) m.style.display='block';
-  var lo=document.getElementById('g-logout'); if(lo) lo.style.display='';
+  gp.querySelectorAll('.gpage').forEach(function(p){ p.style.display=(p.getAttribute('data-t')===page)?'block':'none'; });
+  var menu=!page, bk=GBOOK.indexOf(page)>=0;
+  [['g-menu',menu?'block':'none'],['g-settop',menu?'':'none'],['g-logout',menu?'':'none'],['g-tour',menu?'':'none'],['g-bseg',bk?'':'none']].forEach(function(x){ var e=document.getElementById(x[0]); if(e) e.style.display=x[1]; });
+  if(bk) gp.querySelectorAll('[data-bk]').forEach(function(b){ var on=b.getAttribute('data-bk')===page; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  var gg=document.getElementById('g-gear'); if(gg) gg.setAttribute('aria-pressed',tab!=='book'?'true':'false');   // 電腦：客戶管理也從齒輪（設定）進去
+  if(window.rwTabOn) window.rwTabOn(tab);
   window.scrollTo({top:0});
 }
+// 預約：我的行程（月曆）或交易紀錄；沒指定就停在上次那個
+function showGuideBook(k){
+  if(GBOOK.indexOf(k)>=0) GBK=k;
+  gView(GBK,'book');
+  if(GBK==='我的行程' && CAL.y) drawCal();
+}
+// 設定：個人設定、報表（電腦另外有客戶管理）＋新手教學、登出
+function showGuideSet(){ gView('','set'); }
+function showGuideMenu(){ showGuideBook(); }   // 引路人後台首頁＝預約
 function openGuidePage(t){
-  var gp=document.getElementById('guide-portal'); if(!gp) return;
-  gp.querySelectorAll('.gpage').forEach(function(p){ p.style.display=(p.getAttribute('data-t')===t)?'block':'none'; });
-  var m=document.getElementById('g-menu'); if(m) m.style.display='none';
-  var lo=document.getElementById('g-logout'); if(lo) lo.style.display='none';
-  if(t==='我的行程' && CAL.y) drawCal();
-  window.scrollTo({top:0});
+  if(GBOOK.indexOf(t)>=0) return showGuideBook(t);
+  gView(t,t==='客戶管理'?'cust':'set');
 }
 // 交易紀錄：一行一筆（日期、客戶、方案｜地點、金額、狀態），分「即將到來」「過去的預約」，點一筆從下方滑出明細
 var GORD=[];
@@ -1121,6 +1159,7 @@ async function loadGuideOrders(){
   var h='', soon=up.filter(function(o){ var ms=gKey(o)-Date.now(); return gNeedLink(o) && ms>-3600e3 && ms<=24*3600e3; });
   if(soon.length) h+='<div class="gvban">🎥 24 小時內有 '+soon.length+' 筆線上預約還沒傳視訊連結，點那筆就能傳</div>';
   var need=past.filter(gNeedAttend);
+  var bn=$('#g-bk-n'); if(bn){ var nn=need.length+soon.length; bn.textContent=nn>99?'99+':nn; bn.classList.toggle('on',nn>0); }
   if(need.length) h+='<button type="button" class="gvban gatt-ban" id="gatt-ban">✅ 有 '+need.length+' 筆預約等你確認客人有沒有來，點這裡開始</button>';
   if(up.length) h+='<div class="olist-h">即將到來</div><div class="olist nb-list">'+up.map(gRow).join('')+'</div>';
   if(past.length) h+='<div class="olist-h">過去的預約・購買</div><div class="olist nb-list">'+past.map(gRow).join('')+'</div>';
@@ -1169,6 +1208,15 @@ function gcUid(m,TH){ var x=(TH||[]).filter(function(t){ return t.customer_id &&
 function gcSet(card,k,v){ (GCUST||[]).forEach(function(m){ if(m.id===card.getAttribute('data-cid')) m[k]=v; }); }
 function gcAv(card,nm){ var av=card.querySelector('.gcd-av'); if(av) av.textContent=Array.from(String(nm||'客').trim()||'客')[0]; }
 // 明細上面那行小字：第一次預約・下次（沒有下次就寫上次）
+// 客戶列表左邊的日期：有下次預約＝下次（12/15 20:00），沒有＝上次來的（12/14 上次）
+function gcWhen(m){
+  var now=new Date(), p2=function(n){ return String(n).padStart(2,'0'); }, nw=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+'T'+p2(now.getHours())+':'+p2(now.getMinutes());
+  var os=(m.orders||[]).filter(function(o){ return o.appointment_at && o.status!=='已取消' && o.status!=='已退費'; }).sort(function(a,b){ return String(a.appointment_at).localeCompare(String(b.appointment_at)); });
+  var nx=os.filter(function(o){ return o.status==='已預約' && String(o.appointment_at).slice(0,16)>nw; })[0];
+  var o=nx||os.filter(function(o){ return String(o.appointment_at).slice(0,16)<=nw; }).pop(); if(!o) return null;
+  var p=wpart(o.appointment_at); if(!p) return null;
+  return {d:p.mo+'/'+p2(p.d), t:nx?p2(p.h)+':'+p2(p.mi):'上次', next:!!nx, k:String(o.appointment_at)};
+}
 function gcMeta(m){
   var now=new Date(), p2=function(n){ return String(n).padStart(2,'0'); }, nw=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+'T'+p2(now.getHours())+':'+p2(now.getMinutes());
   var os=(m.orders||[]).filter(function(o){ return o.appointment_at && o.status!=='已取消' && o.status!=='已退費'; }).sort(function(a,b){ return String(a.appointment_at).localeCompare(String(b.appointment_at)); });
@@ -1185,6 +1233,7 @@ async function loadGuideCustomers(){
   var cs=r.data; GCUST=cs;
   if(!cs.length){ mx.innerHTML='<p class="gempty">還沒有預約你的客戶。</p>'; return; }
   var stc=function(st){ return st==='已完成'?'done':st==='未出席'?'noshow':(st==='已取消'||st==='已退費')?'cancel':''; };
+  cs=cs.slice().sort(function(a,b){ var x=gcWhen(a), y=gcWhen(b); if(!x||!y) return x?-1:y?1:0; if(x.next!==y.next) return x.next?-1:1; return x.next?x.k.localeCompare(y.k):y.k.localeCompare(x.k); });
   mx.innerHTML=cs.map(function(m){
     var info=[m.contact,m.phone,m.area].filter(Boolean).map(escA).join('　·　');
     var orders=(m.orders||[]).map(function(o){
@@ -1197,9 +1246,12 @@ async function loadGuideCustomers(){
         +'<span class="nb-s" style="color:var(--ink)">'+escA(pl)+(buy?'<span style="color:var(--soft)">｜套裝課程</span>':sp.place?'<span style="color:var(--soft)">｜'+escA(sp.place.replace(/（實體）$/,''))+'</span>':'')+'</span>'
         +'<span class="nb-a">'+(o.amount===0&&!buy?'1 堂':money(o.amount))+'</span><span class="cal-st '+stc(o.status)+'">'+escA(o.status||'')+'</span></button>';
     }).join('');
-    // 列表一行：姓名｜信箱（點進去才看次數、金額、課程、消費紀錄）
+    // 列表一行（跟交易紀錄一樣）：下次／上次日期｜名字｜預約幾筆｜累積消費｜會員／過路客；點進去看明細
     var mail=[m.contact,m.email].filter(function(v){ return /@/.test(String(v||'')); })[0]||'';
-    var sum='<span class="gx-main"><b><span class="gc-dname">'+gcName(m.alias,m.name)+'</span></b><small>'+(mail?escA(mail):'<span style="color:#B5A88E">沒有留信箱</span>')+'</small></span><span class="gx-go">›</span>';
+    var uid0=gcUid(m,TH), wh=gcWhen(m), dn=String(m.alias||'').trim()||String(m.name||'').trim()||'客戶';
+    var sum='<span class="nb-d">'+(wh?'<b>'+wh.d+'</b>'+wh.t:'<b>—</b>')+'</span><span class="nb-n gc-lname">'+escA(dn)+'</span>'
+      +'<span class="nb-s">預約 '+(m.bookings||0)+' 筆</span><span class="nb-a">'+money(m.spend)+'</span>'
+      +'<span class="cal-st gc-k '+(uid0?'m':'g')+'">'+(uid0?'會員':'過路客')+'</span>';
     // 明細：跟總後台「客戶明細」同一個版面（頭像＋名字＋信箱 → 日期＋按鈕 → 一行數字＋查看紀錄 → 資料列，套裝課程在備註上面）
     var uid=gcUid(m,TH), ini=Array.from(String(m.alias||m.name||'客').trim()||'客')[0];
     var fr=function(k,v,top){ return '<div class="gcd-fr'+(top?' top':'')+'"><span>'+k+'</span>'+v+'</div>'; };
@@ -1222,7 +1274,7 @@ async function loadGuideCustomers(){
         +fr('備註','<textarea class="gc-note" maxlength="1000" placeholder="只有你看得到，例：喜歡溫和陪伴…">'+escA(m.note||'')+'</textarea>',true)
       +'</div>'
       +'<div class="gcd-foot"><span>備註只有你看得到，打完會自動儲存</span><span class="gc-saved"></span></div></div>';
-    return gxRow(sum,det,[m.alias,m.name,m.contact,m.phone,m.area,m.note,(m.orders||[]).map(function(o){ return (o.service||'')+' '+(o.appointment_at?fmtDT(o.appointment_at):''); }).join(' ')].join(' '));
+    return gxRow(sum,det,[m.alias,m.name,mail,m.contact,m.phone,m.area,m.note,(m.orders||[]).map(function(o){ return (o.service||'')+' '+(o.appointment_at?fmtDT(o.appointment_at):''); }).join(' ')].join(' '));
   }).join('');
   bindGx(mx);
   mx.querySelectorAll('.gc-card').forEach(function(card){
@@ -1241,7 +1293,7 @@ async function loadGuideCustomers(){
         var sv2=card.querySelector('.gc-saved'); sv2.textContent='儲存中…'; sv2.style.color='var(--soft)';
         try{ var x=await db.rpc('set_my_customer_alias',{p_customer_id:card.getAttribute('data-cid'),p_alias:v}); if(x.error) throw new Error(x.error.message);
           eb.setAttribute('data-alias',v); var nm=gcName(v,orig); gcSet(card,'alias',v);
-          var row=card.closest('.gx'); if(row) row.querySelectorAll('.gc-dname').forEach(function(e){ e.innerHTML=nm; });
+          var row=card.closest('.gx'); if(row){ row.querySelectorAll('.gc-dname').forEach(function(e){ e.innerHTML=nm; }); row.querySelectorAll('.gc-lname').forEach(function(e){ e.textContent=v||orig||'客戶'; }); }
           gcAv(card,v||orig);
           sv2.textContent='稱呼已儲存'; sv2.style.color='#4F8E6E'; setTimeout(function(){ if(sv2.textContent==='稱呼已儲存') sv2.textContent=''; },1500);
         }catch(e){ sv2.textContent='儲存失敗：'+(e.message||''); sv2.style.color='#C0506A'; }
@@ -1269,7 +1321,7 @@ window.addEventListener('rw-cust-updated',function(e){ var d=e.detail||{}; if(!d
   (GCUST||[]).forEach(function(m){ if(m.id===d.id){ if(d.alias!==undefined) m.alias=d.alias; if(d.note!==undefined) m.note=d.note; } });
   document.querySelectorAll('#g-members .gc-card[data-cid]').forEach(function(card){ if(card.getAttribute('data-cid')!==d.id) return;
     var row=card.closest('.gx')||card, eb=card.querySelector('.gc-edit');
-    if(d.alias!==undefined){ var nm=gcName(d.alias, eb?eb.getAttribute('data-orig'):''); if(eb) eb.setAttribute('data-alias',d.alias); row.querySelectorAll('.gc-dname').forEach(function(x){ x.innerHTML=nm; }); gcAv(card,String(d.alias||'').trim()||(eb?eb.getAttribute('data-orig'):'')); }
+    if(d.alias!==undefined){ var nm=gcName(d.alias, eb?eb.getAttribute('data-orig'):''); if(eb) eb.setAttribute('data-alias',d.alias); row.querySelectorAll('.gc-dname').forEach(function(x){ x.innerHTML=nm; }); row.querySelectorAll('.gc-lname').forEach(function(x){ x.textContent=String(d.alias||'').trim()||(eb?eb.getAttribute('data-orig'):'')||'客戶'; }); gcAv(card,String(d.alias||'').trim()||(eb?eb.getAttribute('data-orig'):'')); }
     if(d.note!==undefined){ var ta=card.querySelector('.gc-note'); if(ta && document.activeElement!==ta) ta.value=d.note; }
   });
 });
@@ -1330,10 +1382,12 @@ function loadMySlots(){
 }
 async function enterGuide(d){
   d=d||GUIDE_DATA; if(!d) return;
-  $('#gseg-g').classList.add('on'); $('#gseg-m').classList.remove('on');
   $('#g-hi').textContent=d.guide_name?('引路人・'+d.guide_name):'引路人後台';
-  setupGuideMenu(); showGuideMenu();
+  try{ if(location.hash!=='#guide') history.replaceState(null,'',location.pathname+location.search+'#guide'); }catch(e){}
+  if(window.rwTabs) window.rwTabs('guide');
+  setupGuideMenu(); GBK='我的行程'; showGuideBook();   // 一進來就是行程月曆
   show('guide-portal');
+  setTimeout(function(){ if(window.rwTourAuto) window.rwTourAuto('guide'); },700);   // 第一次進引路人後台：新手教學
   // 我的介紹：大頭照（Storage guide-photos/<引路人id>.jpg）＋自我介紹（guides.notes）
   (function(){
     var img=$('#gi-img'), fi=$('#gi-file'), ta=$('#gi-notes'), sv=$('#gi-save'), msg=$('#gi-msg'), GID=null;
@@ -1788,10 +1842,23 @@ var ggl=document.getElementById('guide-goto-login'); if(ggl) ggl.onclick=functio
 async function doLogout(){ try{await db.auth.signOut();}catch(e){} try{ if(typeof liff!=='undefined'&&liff.isLoggedIn&&liff.isLoggedIn()) liff.logout(); }catch(e){} show('authbox'); setMode('login'); }
 var glo=document.getElementById('g-logout'); if(glo) glo.onclick=doLogout;
 var mlo=document.getElementById('mc-logout'); if(mlo) mlo.onclick=doLogout;
-// 會員 / 引路人 切換
-$('#seg-g').onclick=function(){ if(GUIDE_DATA){ enterGuide(GUIDE_DATA); } else { alert('此帳號尚未開通引路人後台。如你是彩之語引路人，請聯繫官方 LINE 幫你開通。'); } };
-$('#seg-m').onclick=function(){ enterMember(CURRENT_USER); };
-$('#gseg-m').onclick=function(){ enterMember(CURRENT_USER); };
+// 會員中心只放會員的東西；切換到引路人用首頁上面的「會員｜引路人」
+// 切換會員／引路人：標題列 💬 右邊的「⇄ 會員／⇄ 引路人」（nav.js）
+// 引路人下排（手機）：預約＝行程月曆／交易紀錄、客戶管理、設定＝個人設定、報表（私訊用右上角 💬）
+window.rwGuideTab=function(k){
+  if(k==='chat'){ if(window.rwChat) window.rwChat({role:'guide'}); return; }
+  if($('#guide-portal').style.display==='none' && GUIDE_DATA) enterGuide(GUIDE_DATA);
+  if(k==='set') return showGuideSet();
+  if(k==='cust'){   // 已經在客戶管理、正在看某位客人：回到客戶列表
+    var gb=document.querySelector('#g-members.gx-mode .gx.open .gx-back'), on=document.querySelector('.gpage[data-t="客戶管理"]');
+    if(gb && on && on.style.display!=='none'){ gb.click(); window.scrollTo({top:0}); return; }
+    return openGuidePage('客戶管理'); }
+  showGuideBook();
+};
+$('#mc-tour').onclick=function(){ if(window.rwTour) window.rwTour('member',true); };
+$('#mc-tour').onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } };
+$('#g-tour').onclick=function(){ showGuideBook('我的行程'); if(window.rwTour) window.rwTour('guide',true); };
+window.addEventListener('hashchange',function(){ var h=location.hash; if(/^#g(uide|tour)$/.test(h) && GUIDE_DATA){ enterGuide(GUIDE_DATA); if(h==='#gtour') setTimeout(function(){ if(window.rwTour) window.rwTour('guide',true); },500); } });
 // 我的訂單卡 → 訂單頁；設定走右上角齒輪
 $('#mc-admin').onclick=function(){ location.href='admin.html'; };
 $('#mc-admin').onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); location.href='admin.html'; } };

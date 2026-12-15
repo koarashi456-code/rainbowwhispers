@@ -10,7 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261212b">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="彩之語">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="彩之語 Rainbow Whisper">
 <meta property="og:title" content="預約引路人｜彩之語 Rainbow Whisper">
@@ -30,12 +35,38 @@
   .bk-q input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;padding:10px 0}
   .bk-q input::placeholder{color:#958066}
   .bk-q:focus-within{box-shadow:0 0 0 2px #E2CFEE}
-  .bk-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .bk-chips::-webkit-scrollbar{display:none}
-  .bk-chips button{flex:none;height:38px;padding:0 15px;border-radius:999px;border:1px solid #E2D4BE;background:#FFFDF8;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;white-space:nowrap}
-  .bk-chips button.on{background:var(--brush);border-color:var(--brush);color:#fff;font-weight:600}
-  .bk-chips button:active{opacity:.7}
-  @media(min-width:769px){ .bk-chips{flex-wrap:wrap;overflow:visible} }
+  /* 一排：服務下拉（全部 ▾）｜搜尋｜小日曆（選時間，看誰有空） */
+  .bk-row{display:flex;align-items:center;gap:8px}
+  .bk-row .bk-q{flex:1;min-width:0}
+  .bk-sel{position:relative;flex:none;display:flex;align-items:center;min-height:46px;background:#F1E9DC;border-radius:14px}
+  .bk-sel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:15px;font-weight:600;color:var(--brush);background:none;border:0;min-height:46px;padding:0 28px 0 13px;max-width:116px;text-overflow:ellipsis;cursor:pointer;outline:none}
+  .bk-sel::after{content:"";position:absolute;right:11px;top:50%;margin-top:-2px;border:4.5px solid transparent;border-top:5.5px solid var(--brush);pointer-events:none}
+  .bk-sel:focus-within{box-shadow:0 0 0 2px #E2CFEE}
+  .bk-calb{flex:none;width:46px;height:46px;border-radius:14px;border:0;background:#F1E9DC;color:#8F7A5E;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bk-calb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bk-calb.on{background:var(--brush);color:#fff}
+  .bk-calb:active{opacity:.7}.bk-calb:focus-visible{outline:2px solid #C9A7DE;outline-offset:2px}
+  .bk-when{display:inline-flex;align-items:center;gap:4px;margin-top:10px;background:#EDE3F6;color:#5E4386;border-radius:999px;padding:0 4px 0 13px;font-size:13.5px;font-weight:500;min-height:36px}
+  .bk-when[hidden]{display:none}
+  .bk-when button{font:inherit;font-size:18px;line-height:1;color:#5E4386;background:none;border:0;width:32px;height:32px;border-radius:50%;cursor:pointer}
+  /* 小日曆跳出來的框：手機從下面滑上來、電腦在中間 */
+  .bk-cm{position:fixed;inset:0;z-index:300;background:rgba(52,38,26,.35);display:flex;align-items:flex-end;justify-content:center}
+  .bk-cm[hidden]{display:none}
+  .bk-cbox{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#FFFDF8;border-radius:20px 20px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;text-align:left}
+  @media(min-width:769px){ .bk-cm{align-items:center} .bk-cbox{border-radius:20px;padding-bottom:22px} }
+  .bk-ch{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .bk-ch b{font-family:"Noto Serif TC",serif;font-size:18px;color:var(--brush)}
+  .bk-cx{font:inherit;font-size:24px;line-height:1;color:var(--soft);background:none;border:0;width:44px;height:44px;margin:-8px -10px -8px 0;cursor:pointer}
+  .bk-cs{font-size:13px;color:var(--soft);margin:2px 0 12px}
+  .bk-tl{font-size:13px;color:var(--soft);font-weight:500;margin:14px 2px 8px}
+  .bk-ts{display:flex;flex-wrap:wrap;gap:8px}
+  .bk-ts button{font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .bk-ts button small{font-size:11.5px;color:var(--soft);margin-left:4px}
+  .bk-ts button.on{background:var(--brush);border-color:var(--brush);color:#fff}
+  .bk-ts button.on small{color:#F3E6D6}
+  .bk-cgo{display:block;width:100%;margin-top:16px;font:inherit;font-size:15px;font-weight:600;color:#fff;background:var(--brush);border:0;border-radius:999px;min-height:48px;cursor:pointer}
+  .bk-cgo:disabled{opacity:.4;cursor:default}
+  .bk-cempty{font-size:13.5px;color:var(--soft);text-align:center;padding:24px 8px}
   .bk-count{font-size:13px;color:var(--soft);margin:-8px 0 12px}
   #v-guides:not(.picking) #pick{display:none}
   #v-guides.picking > section:not(#pick){display:none}
@@ -98,7 +129,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261213d"></script>
+<script src="nav.js?v=20261215c"></script>
 
 <div class="bk-segbar" id="bk-segbar"><div class="bk-seg" role="tablist"><button type="button" data-v="guides" class="on">預約引路人</button><button type="button" data-v="shop">商品</button></div></div>
 
@@ -121,8 +152,12 @@
     <h2 class="rw-h2">挑一位引路人</h2>
     <p class="rw-p" id="pick-intro" style="margin:8px auto 20px">點一位引路人，看看介紹並直接預約。</p>
     <div class="bk-find" id="bk-find">
-      <label class="bk-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="bk-q" type="search" placeholder="搜尋引路人、服務、地區" autocomplete="off" aria-label="搜尋引路人"></label>
-      <div class="bk-chips" id="bk-chips" role="group" aria-label="依服務篩選"></div>
+      <div class="bk-row">
+        <label class="bk-sel"><select id="bk-svc" aria-label="依服務篩選"><option value="">全部</option></select></label>
+        <label class="bk-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="bk-q" type="search" placeholder="搜尋引路人、地區" autocomplete="off" aria-label="搜尋引路人"></label>
+        <button type="button" class="bk-calb" id="bk-calb" aria-label="選時間，看哪位引路人有空" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 16.8h.01M12 16.8h.01"/></svg></button>
+      </div>
+      <div class="bk-when" id="bk-when" hidden><span></span><button type="button" aria-label="不限時間">×</button></div>
     </div>
     <div id="live-guides" style="max-width:460px;margin:0 auto"><div class="rw-p" style="font-size:13px">載入引路人中…</div></div>
   </div>
@@ -255,6 +290,7 @@
 </footer>
 
 <script src="supabase-config.js"></script>
+<script src="cal-ui.js?v=20261119"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // 引路人／商品切換：網址 #shop 打開商品，其他（含 #pick）是引路人
@@ -292,7 +328,7 @@ function setView(v){
       // 篩選用的服務：從引路人實際提供的服務排出來（越多人做的越前面）
       var cnt={}; rows.forEach(function(g){ (g.services||[]).forEach(function(x){ x=String(x||'').trim(); if(x) cnt[x]=(cnt[x]||0)+1; }); });
       var SV=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a] || a.localeCompare(b,'zh-Hant'); });
-      var F={q:'',svc:''}, chips=document.getElementById('bk-chips'), qin=document.getElementById('bk-q');
+      var F={q:'',svc:'',at:null}, sel=document.getElementById('bk-svc'), qin=document.getElementById('bk-q');
       function card(g){
         var svcs=(g.services||[]).slice(0,3).map(function(s){return '<span style="font-size:12px;color:#6E4F9E;background:#EAD9F2;border-radius:999px;padding:3px 10px">'+esc(s)+'</span>';}).join(' ');
         var mode=g.service_mode?' <span style="font-size:11px;color:#5A7A94;background:#E7EEF4;border-radius:999px;padding:1px 8px;font-weight:400">'+esc(g.service_mode)+'</span>':'';
@@ -307,15 +343,75 @@ function setView(v){
       function draw(){
         var q=F.q.toLowerCase(), L=rows.filter(function(g){
           if(F.svc && (g.services||[]).indexOf(F.svc)<0) return false;
+          if(F.at && !AV.free(g.id,F.at.d,F.at.t)) return false;
           if(q){ var hay=[g.name,(g.services||[]).join(' '),g.region,g.service_mode].join(' ').toLowerCase(); if(hay.indexOf(q)<0) return false; }
           return true; });
-        var on=F.q||F.svc;
-        box.innerHTML=(on?'<div class="bk-count">'+(L.length?'找到 '+L.length+' 位':'找不到符合的引路人，換個關鍵字或服務試試')+'</div>':'')+L.map(card).join('');
-        chips.querySelectorAll('[data-sv]').forEach(function(b){ var v=b.getAttribute('data-sv'); b.classList.toggle('on',v===F.svc); b.setAttribute('aria-pressed',v===F.svc); });
+        var on=F.q||F.svc||F.at;
+        box.innerHTML=(on?'<div class="bk-count">'+(L.length?'找到 '+L.length+' 位':F.at?'這個時間沒有引路人有空，換個時間試試':'找不到符合的引路人，換個關鍵字或服務試試')+'</div>':'')+L.map(card).join('');
+        sel.value=F.svc;
+        var wh=document.getElementById('bk-when'), cb=document.getElementById('bk-calb');
+        wh.hidden=!F.at; if(F.at) wh.querySelector('span').textContent=AV.label(F.at.d)+(F.at.t?' '+F.at.t:' 整天')+' 有空';
+        cb.classList.toggle('on',!!F.at);
       }
-      chips.innerHTML=['<button type="button" data-sv="">全部</button>'].concat(SV.map(function(x){ return '<button type="button" data-sv="'+esc(x)+'">'+esc(x)+'</button>'; })).join('');
+      // 服務：下拉選單（全部＋引路人實際有的服務，越多人做的越前面）
+      sel.innerHTML=['<option value="">全部</option>'].concat(SV.map(function(x){ return '<option value="'+esc(x)+'">'+esc(x)+'</option>'; })).join('');
       function goList(){ if(location.hash!=='#pick'){ try{ location.hash='#pick'; }catch(e){} } }   // 保險：一定在名單頁
-      chips.addEventListener('click',function(e){ var b=e.target.closest('[data-sv]'); if(!b) return; F.svc=b.getAttribute('data-sv'); draw(); if(F.svc||F.q) goList(); });
+      sel.addEventListener('change',function(){ F.svc=sel.value; draw(); if(F.svc||F.q) goList(); });
+      // 小日曆：讀每位引路人的開放時段（guide_open_slots＋guide_closed_days，用到才讀），選一天、一個時間 → 名單只留那時候有空的
+      var AV=(function(){
+        var M=null, P=null, WDN='日一二三四五六';
+        function p2(n){ return (n<10?'0':'')+n; }
+        function hdr(){ var tk=window.rwMemberToken&&window.rwMemberToken(); return {apikey:window.SUPA.key,Authorization:'Bearer '+(tk||window.SUPA.key),'Content-Type':'application/json'}; }
+        function rpc(f,a){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+f,{method:'POST',headers:hdr(),body:JSON.stringify(a||{})}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
+        function load(){ if(P) return P;
+          var n=new Date(), now=n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate())+'T'+p2(n.getHours())+':'+p2(n.getMinutes());
+          M={};   // M['2026-12-16']['14:00']＝{引路人id:true}
+          P=Promise.all(rows.map(function(g){ return Promise.all([rpc('guide_open_slots',{p_guide_id:g.id}),rpc('guide_closed_days',{p_guide_id:g.id})]).then(function(r){
+            var sl=Array.isArray(r[0])?r[0]:[], cl=r[1]||{}; if(cl.all) return;
+            sl.forEach(function(x){ if(x.taken) return; var m=/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(String(x.slot_at||'')); if(!m || m[1]+'T'+m[2]<=now) return;
+              if((cl.months||[]).indexOf(m[1].slice(0,7))>=0 || (cl.days||[]).indexOf(m[1])>=0) return;
+              (M[m[1]]=M[m[1]]||{}); (M[m[1]][m[2]]=M[m[1]][m[2]]||{})[g.id]=true; }); }); }));
+          return P; }
+        function who(d,t){ var o={}, D=M&&M[d]; if(!D) return o; Object.keys(D).forEach(function(k){ if(!t||k===t) Object.keys(D[k]).forEach(function(id){ o[id]=true; }); }); return o; }
+        return {load:load, days:function(){ return M||{}; }, who:who,
+          free:function(id,d,t){ return !!who(d,t)[id]; },
+          label:function(d){ var x=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)); return (+d.slice(5,7))+'/'+(+d.slice(8,10))+'（'+WDN.charAt(x.getDay())+'）'; }};
+      })();
+      (function(){
+        var mask=null, st={}, pick={d:'',t:''}, last=null;
+        function close(){ if(!mask||mask.hidden) return; mask.hidden=true; document.body.style.overflow=''; document.removeEventListener('keydown',onKey); if(last && last.focus) last.focus(); }
+        function onKey(e){ if(e.key==='Escape') close(); }
+        function render(){
+          var b=mask.querySelector('.bk-cbody'), D=AV.days(), keys=Object.keys(D).sort();
+          if(!keys.length){ b.innerHTML='<div class="bk-cempty">最近還沒有引路人開放時段。<br>可以先挑一位引路人看看介紹，或加 LINE 讓我們幫你約。</div>'; return; }
+          if(!pick.d || !D[pick.d]){ pick.d=keys[0]; pick.t=''; }
+          if(!st.ym) st.ym=pick.d.slice(0,7);
+          var days={}; keys.forEach(function(k){ days[k]={n:Object.keys(AV.who(k,'')).length, dot:'op'}; });
+          b.innerHTML='<div class="bk-cal"></div><div class="bk-tl"></div><div class="bk-ts" role="group" aria-label="時間"></div><button type="button" class="bk-cgo"></button>';
+          window.RWCal.mount(b.querySelector('.bk-cal'),{days:days, sel:pick.d, state:st, plain:true, legend:[['op','有引路人開放（數字＝幾位）']], onPick:function(k){ pick.d=k; pick.t=''; render(); }});
+          var T=Object.keys(D[pick.d]).sort();
+          b.querySelector('.bk-tl').textContent=AV.label(pick.d)+' 的時間';
+          b.querySelector('.bk-ts').innerHTML=['<button type="button" data-t=""'+(pick.t===''?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>整天<small>'+Object.keys(AV.who(pick.d,'')).length+' 位</small></button>']
+            .concat(T.map(function(t){ var on=t===pick.t; return '<button type="button" data-t="'+t+'"'+(on?' class="on" aria-pressed="true"':' aria-pressed="false"')+'>'+t+'<small>'+Object.keys(D[pick.d][t]).length+' 位</small></button>'; })).join('');
+          var n=Object.keys(AV.who(pick.d,pick.t)).length, go=b.querySelector('.bk-cgo'); go.textContent='看有空的引路人（'+n+' 位）'; go.disabled=!n;
+          b.querySelectorAll('[data-t]').forEach(function(x){ x.onclick=function(){ pick.t=x.getAttribute('data-t'); render(); }; });
+          go.onclick=function(){ F.at={d:pick.d,t:pick.t}; close(); draw(); goList(); window.scrollTo({top:0}); };
+        }
+        function open(){
+          last=document.activeElement;
+          if(!mask){ mask=document.createElement('div'); mask.className='bk-cm'; mask.hidden=true; mask.setAttribute('role','dialog'); mask.setAttribute('aria-modal','true'); mask.setAttribute('aria-label','選時間，看誰有空');
+            mask.innerHTML='<div class="bk-cbox"><div class="bk-ch"><b>選時間，看誰有空</b><button type="button" class="bk-cx" aria-label="關閉">×</button></div><div class="bk-cs">選一天、一個時間，下面名單只留那時候有開放的引路人</div><div class="bk-cbody"></div></div>';
+            document.body.appendChild(mask);
+            mask.addEventListener('click',function(e){ if(e.target===mask || e.target.closest('.bk-cx')) close(); }); }
+          if(F.at){ pick={d:F.at.d,t:F.at.t}; st.ym=F.at.d.slice(0,7); }
+          mask.hidden=false; document.body.style.overflow='hidden'; document.addEventListener('keydown',onKey);
+          mask.querySelector('.bk-cbody').innerHTML='<div class="bk-cempty">讀取開放時間中…</div>';
+          mask.querySelector('.bk-cx').focus();
+          AV.load().then(function(){ if(!mask.hidden) render(); });
+        }
+        document.getElementById('bk-calb').addEventListener('click',open);
+        document.querySelector('#bk-when button').addEventListener('click',function(){ F.at=null; draw(); });
+      })();
       if(qin){ qin.addEventListener('input',function(){ F.q=qin.value.trim(); draw(); }); qin.addEventListener('change',function(){ if(F.q) goList(); }); qin.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); if(F.q) goList(); qin.blur(); } }); }
       draw();
       box.style.display='block';

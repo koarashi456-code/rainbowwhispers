@@ -10,7 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261212b">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="彩之語">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="彩之語 Rainbow Whisper">
 <meta property="og:title" content="彩之語 Rainbow Whisper｜在你迷惘的時候，先被好好聽見">
@@ -33,6 +38,7 @@
   .hn-promo .x{flex:none;width:32px;height:32px;margin-left:-8px;border:0;background:none;color:#A8957C;font-size:18px;cursor:pointer}
   .hn-promo .t{flex:1;min-width:0;line-height:1.4}
   .hn-promo a{flex:none;font-size:13px;font-weight:600;color:#fff;background:#06C755;border-radius:999px;padding:7px 14px;text-decoration:none}
+  /* 會員｜引路人（引路人帳號才有） */
   /* 搜尋框 */
   .hn-search{display:flex;align-items:center;gap:8px;margin:6px var(--hn-pad) 0;background:#F1E9DC;border-radius:14px;padding:0 14px;min-height:46px}
   .hn-search svg{flex:none;width:19px;height:19px;fill:none;stroke:#8F7A5E;stroke-width:1.9;stroke-linecap:round}
@@ -145,7 +151,9 @@
       <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
     </div>
   </div></nav>
-  <script src="nav.js?v=20261213d"></script>
+  <script src="nav.js?v=20261215c"></script>
+
+  <!-- 引路人帳號才看得到：會員｜引路人（按「引路人」到引路人後台；nav.js 的 rwIsGuide） -->
 
   <label class="hn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="hn-q" type="search" placeholder="搜尋引路人、服務（塔羅、彩虹卡…）" aria-label="搜尋引路人或服務"></label>
 
@@ -209,6 +217,8 @@
   // LINE 提示條：按 × 就不再出現
   if(ls('rw_hn_promo')==='x') $('#hn-promo').remove();
   var px=$('#hn-promo-x'); if(px) px.onclick=function(){ ls('rw_hn_promo','x'); $('#hn-promo').remove(); };
+
+  // 引路人帳號：上面多一個「會員｜引路人」，按「引路人」到引路人後台（下排會換成預約／私訊／設定）
 
   // 大圖卡頁數
   var bns=$('#hn-bns'), pg=$('#hn-pg'), nb=bns.children.length;

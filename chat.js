@@ -348,7 +348,7 @@
     load(true); S.timer=setInterval(function(){ load(false); },6000);
     setTimeout(function(){ if(window.matchMedia('(min-width:700px)').matches) ta.focus(); },60);
   }
-  // opt：{role:'member'|'guide'|'admin'|'admin_g', id:'對方 id'（跟官方聊＝'official'）, name:'對方名字', cid:'客戶 id', auto:後台自動選分頁}
+  // opt：{role:'member'|'guide'|'admin'|'admin_g', id:'對方 id'（跟官方聊＝'official'）, name:'對方名字', cid:'客戶 id', auto:後台自動選分頁, pref:沒指定 role 時先選哪邊}
   function open(opt){
     opt=opt||{}; css(); S.gc=null; S.role=['guide','admin','admin_g'].indexOf(opt.role)>=0?opt.role:'member';
     if(!tok()){ location.href='account.html?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search+'#chat'); return; }
@@ -375,8 +375,7 @@
       guideCheck().then(function(g){ if(mask.hidden) return;
         if(!g){ S.role='member'; return list(); }
         return unreads().then(function(u){ if(mask.hidden) return;
-          if(auto){ var last=''; try{ last=sessionStorage.getItem('rw_chat_role')||''; }catch(e){}
-            S.role=(u.g>0&&!u.m)?'guide':(u.m>0&&!u.g)?'member':(last==='member'||last==='guide')?last:'guide'; }
+          if(auto) S.role=(u.g>0&&!u.m)?'guide':(u.m>0&&!u.g)?'member':(opt.pref==='guide'?'guide':'member');   // 只有一邊有新訊息就選那邊，不然選現在這邊（引路人後台＝引路人）
           list(); }); }).catch(function(){ if(!mask.hidden) list(); });
       return; }
     if(!isAdm()) guideCheck();
