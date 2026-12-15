@@ -7,7 +7,7 @@ self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim())
 self.addEventListener('push', function(e){
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  var opt = { body: d.body || '', icon: 'icon-192.png?v=2', badge: 'badge-96.png?v=1', data: { url: d.url || './' } };
+  var opt = { body: d.body || '', icon: 'icon-192.png?v=3', badge: 'badge-96.png?v=1', data: { url: d.url || './' } };
   if (d.tag) { opt.tag = d.tag; opt.renotify = true; }
   e.waitUntil(self.registration.showNotification(d.title || '彩之語', opt));
 });
