@@ -69,6 +69,15 @@
 - 每頁 `<head>` 都要有：`apple-touch-icon`（`icon-180.png?v=2`）、`<link rel="manifest" href="manifest.webmanifest">`、`apple-mobile-web-app-title`、`apple-mobile-web-app-capable`、`mobile-web-app-capable`；從主畫面打開是全螢幕（沒有網址列）、從首頁開始
 - 換圖示要改 `?v=`；已經加到主畫面的要刪掉重加才會換新圖示
 
+## 手機通知（Web Push，`push.js`＋`sw.js`）
+- 小鈴鐺的新通知（`member_notices`：預約、改期、取消、提醒、視訊連結、課程、商品、私訊）會推到有開通知的手機／電腦，跳出系統通知（標題＝通知標題、內文＝通知說明）；點通知打開那一則的連結
+- 會員、引路人的小鈴鐺面板最上面一行「開啟手機通知」＋「開啟」（× ＝ 14 天內不再顯示）；按了手機問「允許」，允許就記到 `push_subs`（一台一筆，一個人最多 10 台），這行就消失。已經擋掉通知的不顯示（不吵人）
+- iPhone：要先用 Safari「加入主畫面」、從主畫面的彩之語打開才能開（iOS 16.4 以上）；在 Safari 分頁裡這一行改成教怎麼加入主畫面
+- 管理員帳號不顯示（後台通知不是 `member_notices`）；官方私訊目前不推
+- 已經開過的裝置每次打開網站會再記一次：同一支手機換帳號登入，通知就跟著換人
+- 伺服器：資料庫觸發器 `rw_push_notice`（新通知 → `pg_net` 呼叫 Edge Function `send-push`，只呼叫有開通知的人）；`send-push`（`supabase/functions/send-push/index.ts`，要關掉 Verify JWT）第一次用到時自己產生推播金鑰存在 `push_config`；同一則通知只推一次（`member_notices.pushed_at`）；手機取消通知（404／410）自動刪掉那台
+- 試用版只示範（按「開啟」顯示「試用版只是示範」），不會真的跳通知；`?pvpush=1` 看從主畫面打開的樣子
+
 ## 圖表
 - 用彩虹色：每月長條由下往上彩虹漸層、比例條用 `--rainbow`（跟課程進度條一樣）；不要每根長條不同色（我的後台、引路人後台的報表都是）
 - 長條最寬 24px、上面圓角 4px；格線淡、實線
