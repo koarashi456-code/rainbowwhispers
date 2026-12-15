@@ -24,6 +24,9 @@
   .rs-fold .go{width:auto;flex:none;margin:0;font-size:12.5px;font-weight:400;color:var(--brush);background:#FBF6EC;border:1.5px solid #EFE3CE;padding:5px 11px;white-space:nowrap}
   .rs-fold .m{flex:1;min-width:0}
   .msg{font-size:13px;min-height:18px;margin-top:10px}
+  .fgt-link{display:block;margin:6px auto 0;min-height:44px;padding:0 12px;background:none;border:0;font:inherit;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .fgt-box{text-align:left}.fgt-box h3{font-family:"Noto Serif TC",serif;color:var(--brush);font-size:18px;margin:0 0 6px;text-align:center}.fgt-box>p{font-size:14px;color:var(--soft);line-height:1.7;margin:0 0 14px}
+  .fgt-box .fgt-help{font-size:13px;margin:14px 0 0}.fgt-box .fgt-help a{color:var(--brush)}
   .divider{display:flex;align-items:center;gap:10px;color:#C3B296;font-size:12px;margin:20px 0 14px}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
   .line-btn{width:100%;font:inherit;font-size:15px;font-weight:500;color:#fff;background:#06C755;border:none;border-radius:999px;padding:13px 0;cursor:pointer}
@@ -514,6 +517,7 @@
   </div>
 
   <div id="user-auth">
+    <div id="ua-main">
     <div class="tabs">
       <button id="tab-login" class="on" type="button">登入</button>
       <button id="tab-reg" type="button">註冊</button>
@@ -525,10 +529,33 @@
       <input class="fld" id="password" type="password" placeholder="密碼（至少 6 碼）" autocomplete="current-password">
       <button class="go" id="go" type="submit">登入</button>
       <div class="msg" id="msg"></div>
+      <button class="fgt-link" id="forgot" type="button">忘記密碼？</button>
     </form>
 
     <div class="divider">或</div>
     <button class="line-btn" id="line-login" type="button">用 LINE 登入</button>
+    </div>
+
+    <!-- 忘記密碼：寄重設密碼信（Supabase resetPasswordForEmail）；信裡的連結回到這頁，再設定新密碼 -->
+    <form id="fgform" class="fgt-box" style="display:none" novalidate>
+      <h3>忘記密碼</h3>
+      <p>輸入你註冊時用的 Email，我們會寄一封「重設密碼」的信給你，點信裡的連結就能設定新密碼。</p>
+      <input class="fld" id="fg-email" type="email" placeholder="Email" autocomplete="username">
+      <button class="go" id="fg-go" type="submit">寄重設密碼信</button>
+      <div class="msg" id="fg-msg"></div>
+      <p class="fgt-help">收不到信？先看看垃圾郵件；還是沒有的話，<a href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">私訊官方 LINE</a>，我們幫你處理。</p>
+      <button class="fgt-link" id="fg-back" type="button">‹ 回登入</button>
+    </form>
+
+    <!-- 點了重設密碼信的連結回來：設定新密碼 -->
+    <form id="rsform" class="fgt-box" style="display:none">
+      <h3>設定新密碼</h3>
+      <p id="rs-who">請設定一組新密碼，之後就用新密碼登入。</p>
+      <input class="fld" id="rs-pw1" type="password" placeholder="新密碼（至少 6 碼）" autocomplete="new-password">
+      <input class="fld" id="rs-pw2" type="password" placeholder="再打一次新密碼" autocomplete="new-password">
+      <button class="go" id="rs-go" type="submit">更新密碼</button>
+      <div class="msg" id="rs-msg"></div>
+    </form>
   </div>
 
   <div id="guide-auth" style="display:none">
@@ -721,6 +748,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
+// 重設密碼信的連結回來：網址會帶 type=recovery（或連結過期的 error_description）；supabase-js 讀完會清掉，所以先記下來
+var RW_RECOVERY=/(^|[#&?])type=recovery(&|$)/.test(location.hash+'&'+location.search.slice(1));
+var RW_AUTH_ERR=(function(){ var m=/(?:^|[#&?])error_description=([^&]*)/.exec(location.hash+'&'+location.search.slice(1)), c=/(?:^|[#&?])error_code=([^&]*)/.exec(location.hash+'&'+location.search.slice(1)); if(!m && !c) return ''; try{ return (c?c[1]:'')+' '+decodeURIComponent((m?m[1]:'').replace(/\+/g,' ')); }catch(e){ return 'link_error'; } })();
 var db=supabase.createClient(window.SUPA.url, window.SUPA.key);
 var ADMIN_UID='0c7fd203-07c3-48ac-b94d-76965acfe733';
 var LIFF_ID='2011366993-BX0MLyu0';
@@ -1783,6 +1813,8 @@ async function route(){
   if(typeof liff!=='undefined'){ try{ await liff.init({liffId:LIFF_ID}); }catch(e){} }
   var r=await db.auth.getSession();
   var s=r.data&&r.data.session;
+  if(RW_RECOVERY && s){ authPanel('reset',s.user); return; }   // 點了重設密碼信：先設定新密碼
+  if(RW_AUTH_ERR && !s){ authPanel('forgot'); fgMsg(/expired|invalid/i.test(RW_AUTH_ERR)?'這個連結已經過期或用過了，請再寄一次重設密碼信':'連結打不開：'+RW_AUTH_ERR.trim()+'，請再寄一次','#C0506A'); clearAuthHash(); return; }
   if(s){
     afterLogin(s.user); return;   // 管理員也跟一般會員一樣進會員中心（多一行「我的後台」）
   }
@@ -1800,6 +1832,7 @@ function setMode(m){
   $('#name').style.display=(m==='reg')?'block':'none';
   $('#password').setAttribute('autocomplete',m==='reg'?'new-password':'current-password');
   $('#go').textContent=(m==='reg')?'註冊':'登入';
+  $('#forgot').style.display=(m==='reg')?'none':'block';
   $('#msg').textContent='';
 }
 $('#tab-login').onclick=function(){setMode('login');};
@@ -1836,6 +1869,50 @@ $('#form').onsubmit=async function(e){
     afterLogin(r2.data.user);
   }
 };
+
+// 忘記密碼／設定新密碼（Supabase：resetPasswordForEmail → 信裡連結回到這頁 → updateUser 改密碼）
+function clearAuthHash(){ try{ history.replaceState(null,'',location.pathname+location.search.replace(/([?&])(type|error|error_code|error_description)=[^&]*/g,'$1').replace(/[?&]+$/,'')); }catch(e){} }
+function fgMsg(t,c){ var m=$('#fg-msg'); m.style.color=c||'var(--soft)'; m.textContent=t||''; }
+function authPanel(p,user){
+  show('authbox'); setAtype('user');
+  $('#ua-main').style.display=p==='login'?'block':'none';
+  $('#fgform').style.display=p==='forgot'?'block':'none';
+  $('#rsform').style.display=p==='reset'?'block':'none';
+  $('#acc-sub').textContent=p==='forgot'?'寄一封重設密碼的信給你':p==='reset'?'快好了，設定新密碼就能登入':'登入後就能預約引路人、查看訂單';
+  if(p==='forgot'){ fgMsg(''); var e=$('#email').value.trim(); if(e) $('#fg-email').value=e; setTimeout(function(){ $('#fg-email').focus(); },50); }
+  if(p==='reset'){ $('#rs-msg').textContent=''; $('#rs-who').textContent=(user&&user.email?user.email+'：':'')+'請設定一組新密碼，之後就用新密碼登入。'; setTimeout(function(){ $('#rs-pw1').focus(); },50); }
+}
+$('#forgot').onclick=function(){ authPanel('forgot'); };
+$('#fg-back').onclick=function(){ authPanel('login'); };
+$('#fgform').onsubmit=async function(e){
+  e.preventDefault();
+  var email=$('#fg-email').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ fgMsg('請填正確的 Email','#C0506A'); return; }
+  var b=$('#fg-go'); b.disabled=true; b.textContent='寄送中…'; fgMsg('');
+  var r; try{ r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}); }catch(x){ r={error:x}; }
+  b.disabled=false; b.textContent='寄重設密碼信';
+  if(r && r.error){ var em=String(r.error.message||r.error);
+    fgMsg(/rate|too many|security purposes|seconds/i.test(em)?'寄太多次了，請過一段時間（約 1 小時）再試；急的話私訊官方 LINE'
+      :/not authori[sz]ed|cannot be used/i.test(em)?'目前寄不出信到這個信箱，請私訊官方 LINE，我們幫你重設密碼'
+      :'寄送失敗：'+em,'#C0506A'); return; }
+  fgMsg('已寄出！請到 '+email+' 收信（也看看垃圾郵件），點信裡的連結設定新密碼（連結 1 小時內有效）。','#4F8E6E');
+};
+$('#rsform').onsubmit=async function(e){
+  e.preventDefault();
+  var p1=$('#rs-pw1').value, p2=$('#rs-pw2').value, m=$('#rs-msg'); m.style.color='#C0506A';
+  if(!p1||p1.length<6){ m.textContent='密碼至少 6 碼'; return; }
+  if(p1!==p2){ m.textContent='兩次密碼不一樣'; return; }
+  var b=$('#rs-go'); b.disabled=true; b.textContent='更新中…';
+  var r; try{ r=await db.auth.updateUser({password:p1}); }catch(x){ r={error:x}; }
+  b.disabled=false; b.textContent='更新密碼';
+  if(r && r.error){ var em=String(r.error.message||r.error);
+    m.textContent=/different from the old/i.test(em)?'新密碼不能跟原本的一樣':/session|expired|jwt/i.test(em)?'連結已經過期，請回登入畫面按「忘記密碼？」再寄一次':'更新失敗：'+em; return; }
+  RW_RECOVERY=false; clearAuthHash();
+  m.style.color='#4F8E6E'; m.textContent='密碼已更新，幫你登入中…';
+  $('#rs-pw1').value=''; $('#rs-pw2').value='';
+  setTimeout(async function(){ var g=await db.auth.getSession(); var u=(g.data&&g.data.session&&g.data.session.user)||(r.data&&r.data.user); authPanel('login'); if(u) afterLogin(u); else show('authbox'); },900);
+};
+try{ db.auth.onAuthStateChange(function(ev,ses){ if(ev==='PASSWORD_RECOVERY'){ RW_RECOVERY=true; authPanel('reset',ses&&ses.user); } }); }catch(e){}
 
 $('#line-login').onclick=function(){ if(typeof liff!=='undefined'){ liff.login(); } };
 var ggl=document.getElementById('guide-goto-login'); if(ggl) ggl.onclick=function(){ setAtype('user'); };
