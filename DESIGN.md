@@ -65,7 +65,7 @@
 - **再看一次**：會員中心「新手教學」（登出上面）、引路人後台「設定」最下面「新手教學」；網址 `#tour`（會員）、`account.html#gtour`（引路人）
 
 ## 加到手機主畫面
-- 圖示：用彩之語自己的 LOGO（水彩彩虹圈＋中間水晶，不放字），底是 LOGO 的水彩紙、滿版（不要透明，iPhone 透明的地方會變黑）；「彩之語」寫在圖示下面（主畫面名字）。`icon-180.png` iPhone、`icon-192.png`／`icon-512.png` Android、`icon-maskable-512.png` Android 會裁成圓形的（圈小一點，才不會被切到）
+- 圖示：外圈＝首頁左上角同一個彩虹圈（`.rw-ring` 的顏色，圈細一點：內圈 72%），裡面放彩之語 LOGO 的水晶（不放字），底是奶油色 #FAF4EA、滿版（不要透明，iPhone 透明的地方會變黑）；「彩之語」寫在圖示下面（主畫面名字）。`icon-180.png` iPhone、`icon-192.png`／`icon-512.png` Android、`icon-maskable-512.png` Android 會裁成圓形的（圈小一點，才不會被切到）
 - 每頁 `<head>` 都要有：`apple-touch-icon`（`icon-180.png?v=3`）、`<link rel="manifest" href="manifest.webmanifest">`、`apple-mobile-web-app-title`、`apple-mobile-web-app-capable`、`mobile-web-app-capable`；從主畫面打開是全螢幕（沒有網址列）、從首頁開始
 - 換圖示要改 `?v=`；已經加到主畫面的要刪掉重加才會換新圖示
 
