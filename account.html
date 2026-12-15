@@ -485,6 +485,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FAF4E6">
+<script>/* 沒登入（這台裝置沒有登入資料）：一開始就不放手機下排，免得閃一下 */try{for(var i=0,f=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){f=1;break;}}if(!f)document.documentElement.classList.add('rw-notab');}catch(e){}</script>
 </head>
 <body>
 
@@ -500,7 +501,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261215c"></script>
+<script src="nav.js?v=20261215d"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -756,7 +757,8 @@ var ADMIN_UID='0c7fd203-07c3-48ac-b94d-76965acfe733';
 var LIFF_ID='2011366993-BX0MLyu0';
 var mode='login';
 function $(s){return document.querySelector(s);}
-function show(id){['loading','authbox','member','guide-portal'].forEach(function(x){$('#'+x).style.display=(x===id?'block':'none');});}
+function show(id){['loading','authbox','member','guide-portal'].forEach(function(x){$('#'+x).style.display=(x===id?'block':'none');});
+  if(id!=='loading') document.documentElement.classList.toggle('rw-notab',id==='authbox'); }   // 登入畫面不放手機下排（nav.js）
 
 // 會員註冊時，也寫一筆進客戶管理後台（標記來源＝會員）
 function saveMember(name,email,uid){

@@ -247,8 +247,9 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
   ];
   var MODE='member', GON='book';
   var css=document.createElement('style');
-  css.textContent='.rw-tab{display:none}@media (max-width:768px){'+
-    'body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}'+
+  // 登入畫面不放下排：頁面在 <html> 加 class rw-notab（會員中心、我的後台的登入畫面）
+  css.textContent='.rw-tab{display:none}html.rw-notab .rw-tab{display:none!important}@media (max-width:768px){'+
+    'body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}html.rw-notab body{padding-bottom:0}'+
     '.rw-tab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;background:rgba(255,253,248,.96);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-top:1px solid #EADFCC;padding-bottom:env(safe-area-inset-bottom)}'+
     '.rw-tab a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:#8C7963;font:500 11px/1.2 "Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent}'+
     '.rw-tab a svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'+
@@ -274,8 +275,9 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
   window.rwTabs=function(m){ m=m==='guide'?'guide':'member'; if(m===MODE && document.querySelector('.rw-tab')) return; MODE=m; if(document.body) mount(); };
   // 引路人下排：哪一個亮起來（私訊是跳出來的視窗，不算）
   window.rwMode=function(){ return MODE; };   // 現在在會員那邊還是引路人後台
-  window.rwModeBtn=function(){ var b=document.getElementById('rw-modeb'); if(!b) return; var g=MODE==='guide';
-    b.querySelector('span').textContent=g?'會員':'引路人'; b.setAttribute('aria-label',g?'切換到會員（回首頁）':'切換到引路人後台'); };
+  // 管理員帳號：會員這邊顯示「⇄ 後台」（到我的後台）；我的後台那邊是 admin.html 自己的「⇄ 會員」
+  window.rwModeBtn=function(){ var b=document.getElementById('rw-modeb'); if(!b) return; var g=MODE==='guide', a=!g&&rwIsAdminTk();
+    b.querySelector('span').textContent=g?'會員':(a?'後台':'引路人'); b.setAttribute('aria-label',g?'切換到會員（回首頁）':(a?'切換到我的後台':'切換到引路人後台')); };
   window.rwTabOn=function(k){ GON=k; document.querySelectorAll('.rw-tab [data-gtab]').forEach(function(a){ var on=a.getAttribute('data-gtab')===k; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 })();
@@ -459,17 +461,23 @@ window.addEventListener('load',function(){
       document.getElementById('rw-chatb').onclick=function(e){ e.stopPropagation(); window.rwChat({pref:rwChatRole()}); };   // 引路人帳號：上面切換「會員｜引路人」（先選有新訊息的那邊，不然選現在這邊）
     }
     // 引路人帳號：💬 右邊「⇄ 引路人」（會員這邊，按了到引路人後台）／「⇄ 會員」（引路人後台，按了回首頁）
-    if(navIn && !/^admin\.html$/.test(location.pathname.split('/').pop()) && window.rwIsGuide) window.rwIsGuide(function(g){
-      var mb=document.getElementById('rw-modeb');
-      if(!g){ if(mb) mb.parentNode.remove(); return; }
-      if(mb) return;
+    // 管理員帳號：💬 右邊「⇄ 後台」（按了到我的後台；我的後台右上角有「⇄ 會員」回首頁）
+    var addModeBtn=function(){
+      if(document.getElementById('rw-modeb')) return;
       var mw=document.createElement('div'); mw.className='rw-mode-wrap';
       mw.innerHTML='<button type="button" class="rw-modeb" id="rw-modeb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><span></span></button>';
       var cw=navIn.querySelector('.rw-chat-wrap'), cb2=navIn.querySelector('.rw-burger-cb');
       navIn.insertBefore(mw, cw?cw.nextSibling:(cb2||navIn.querySelector('.rw-links')));
-      mw.querySelector('button').onclick=function(e){ e.stopPropagation(); if(rwChatRole()==='guide') location.href='index.html'; else location.href='account.html#guide'; };
+      mw.querySelector('button').onclick=function(e){ e.stopPropagation(); if(rwChatRole()==='guide') location.href='index.html'; else if(rwIsAdminTk()) location.href='admin.html'; else location.href='account.html#guide'; };
       window.rwModeBtn(); if(window.rwChatBadge) window.rwChatBadge();
-    });
+    };
+    if(navIn && !/^admin\.html$/.test(location.pathname.split('/').pop())){
+      if(rwIsAdminTk()) addModeBtn();
+      else if(window.rwIsGuide) window.rwIsGuide(function(g){
+        if(!g){ var mb=document.getElementById('rw-modeb'); if(mb) mb.parentNode.remove(); return; }
+        addModeBtn();
+      });
+    }
     // 沒有標題列的頁面（手機的會員中心）：放在頁面自己準備的位置
     document.querySelectorAll('[data-rw-chat-slot]').forEach(function(sl){ if(sl.querySelector('button')) return;
       sl.innerHTML='<button type="button" class="rw-bell rw-chatb" aria-label="私訊">'+CHAT_SVG+'<b class="rw-chat-n2"></b></button>';
