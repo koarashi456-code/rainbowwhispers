@@ -230,6 +230,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
 
 // 手機版底部分頁列（首頁／測驗／每日一抽／引路人／會員）；訂單從「會員」進去：≤ 768px 才出現；我的後台也有
 // 引路人後台（account.html#guide）換成引路人的下排：預約／客戶管理／設定（rwTabs('guide')；按了交給頁面的 rwGuideTab）；私訊用右上角 💬
+// 我的後台（admin.html）：預約／用戶管理／設定（按了交給 admin.html 的 rwAdminTab；紅色數字用 rwTabBadge）
 (function(){
   var path=(location.pathname.split('/').pop()||'index.html');
   if(/^phone\.html$/.test(path) || document.querySelector('.rw-tab')) return;   // 我的後台也放（跟網站一樣）
@@ -245,7 +246,8 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
     {k:'cust', t:'客戶管理', i:'<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.2 5.6a3.2 3.2 0 0 1 0 6M17 14.7c2 .6 3.2 2.3 3.5 4.8"/>'},
     {k:'set', t:'設定', i:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>'}
   ];
-  var MODE='member', GON='book';
+  var AT=[{k:'book',t:'預約',i:GT[0].i},{k:'users',t:'用戶管理',i:GT[1].i},{k:'set',t:'設定',i:GT[2].i}];
+  var MODE=/^admin\.html$/.test(path)?'admin':'member', GON='book';
   var css=document.createElement('style');
   // 登入畫面不放下排：頁面在 <html> 加 class rw-notab（會員中心、我的後台的登入畫面）
   css.textContent='.rw-tab{display:none}html.rw-notab .rw-tab{display:none!important}@media (max-width:768px){'+
@@ -261,23 +263,28 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
     '.sp-bar{bottom:calc(56px + env(safe-area-inset-bottom))!important}}';
   document.head.appendChild(css);
   function html(){
-    if(MODE==='guide') return GT.map(function(x){ var on=x.k===GON; return '<a href="account.html#guide" data-gtab="'+x.k+'"'+(on?' class="on" aria-current="page"':'')+'><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+'</span>'+x.t+'<span class="dot"></span></a>'; }).join('');
+    if(MODE==='guide'||MODE==='admin'){ var ad=MODE==='admin';
+      return (ad?AT:GT).map(function(x){ var on=x.k===GON; return '<a href="'+(ad?'admin.html':'account.html#guide')+'" data-gtab="'+x.k+'"'+(on?' class="on" aria-current="page"':'')+'><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+(ad?'<b data-tn="'+x.k+'" aria-hidden="true"></b>':'')+'</span>'+x.t+'<span class="dot"></span></a>'; }).join(''); }
     return T.map(function(x){ var on=!x.draw && x.on.test(path); return '<a href="'+x.h+'"'+(x.draw?' data-draw':'')+(on?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+x.t+'<span class="dot"></span></a>'; }).join('');
   }
   function mount(){ var nav=document.querySelector('.rw-tab');
     if(!nav){ nav=document.createElement('nav'); nav.className='rw-tab'; document.body.appendChild(nav);
-      nav.addEventListener('click',function(e){ var a=e.target.closest('[data-gtab]'); if(!a) return; e.preventDefault(); var k=a.getAttribute('data-gtab'); if(window.rwGuideTab) window.rwGuideTab(k); }); }
-    nav.setAttribute('aria-label',MODE==='guide'?'引路人分頁':'主要分頁'); nav.setAttribute('data-mode',MODE);
+      nav.addEventListener('click',function(e){ var a=e.target.closest('[data-gtab]'); if(!a) return; e.preventDefault(); var k=a.getAttribute('data-gtab'); if(MODE==='admin'){ if(window.rwAdminTab) window.rwAdminTab(k); } else if(window.rwGuideTab) window.rwGuideTab(k); }); }
+    nav.setAttribute('aria-label',MODE==='guide'?'引路人分頁':MODE==='admin'?'後台分頁':'主要分頁'); nav.setAttribute('data-mode',MODE);
     nav.innerHTML=html();
     document.documentElement.classList.toggle('rw-gmode',MODE==='guide'); window.rwModeBtn();
+    if(MODE==='admin' && window.rwAdminSync) window.rwAdminSync();   // 我的後台：哪個亮、紅色數字
   }
   // 換下排：'guide'＝預約／私訊／設定，'member'＝原本的五個
-  window.rwTabs=function(m){ m=m==='guide'?'guide':'member'; if(m===MODE && document.querySelector('.rw-tab')) return; MODE=m; if(document.body) mount(); };
+  window.rwTabs=function(m){ m=(m==='guide'||m==='admin')?m:'member'; if(m===MODE && document.querySelector('.rw-tab')) return; MODE=m; if(document.body) mount(); };
   // 引路人下排：哪一個亮起來（私訊是跳出來的視窗，不算）
   window.rwMode=function(){ return MODE; };   // 現在在會員那邊還是引路人後台
   // 管理員帳號：會員這邊顯示「⇄ 後台」（到我的後台）；我的後台那邊是 admin.html 自己的「⇄ 會員」
   window.rwModeBtn=function(){ var b=document.getElementById('rw-modeb'); if(!b) return; var g=MODE==='guide', a=!g&&rwIsAdminTk();
     b.querySelector('span').textContent=g?'會員':(a?'後台':'引路人'); b.setAttribute('aria-label',g?'切換到會員（回首頁）':(a?'切換到我的後台':'切換到引路人後台')); };
+  // 下排的紅色數字（我的後台）：k＝哪一個、n＝幾筆（0 就不顯示）
+  window.rwTabBadge=function(k,n){ var b=document.querySelector('.rw-tab [data-tn="'+k+'"]'); if(!b) return; n=Number(n)||0; b.textContent=n>99?'99+':String(n); b.classList.toggle('on',n>0);
+    var a=b.closest('a'); if(a){ var t=a.textContent.replace(/[0-9+]/g,'').trim(); a.setAttribute('aria-label',n>0?t+'，'+n+' 筆待處理':t); } };
   window.rwTabOn=function(k){ GON=k; document.querySelectorAll('.rw-tab [data-gtab]').forEach(function(a){ var on=a.getAttribute('data-gtab')===k; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
 })();
