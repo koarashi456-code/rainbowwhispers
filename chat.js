@@ -1,5 +1,5 @@
 /* 彩之語：私訊（會員 ↔ 預約過的引路人、會員 ↔ 彩之語官方）
-   右上角 💬（nav.js）：會員那邊只看會員的對話（跟預約過的引路人、官方）；引路人後台（下排「私訊」、電腦右上角 💬）只看引路人的（客人傳來的、官方）
+   右上角 💬（nav.js）；引路人帳號上面多一排「會員｜引路人」可以切換：會員＝跟預約過的引路人聊，引路人＝客人傳來的訊息
    會員的清單、引路人的「引路人」那邊，最上面都固定是「彩之語 官方」（會員不用預約過也能傳）
    後台（admin.html）右上角 💬 用 role:'admin' 打開，上面切換「會員｜引路人」（role 'admin'／'admin_g'）
    網址 #chat、#chat=<引路人 id>、#chat=official（會員）、#gchat（引路人）
@@ -92,14 +92,21 @@
   function isOff(){ return (S.role==='member'||S.role==='guide') && S.id===OFF; }
   function badges(){ if(window.rwChatBadge) window.rwChatBadge(); if(window.rwAdminChatBadge) window.rwAdminChatBadge(); }
   // 這個帳號是不是引路人（是的話私訊上面可以切換會員／引路人）；同一次瀏覽只問一次
+  function guideCheck(){
+    if(S.isG!==null) return Promise.resolve(S.isG);
+    var k='rw_isg_'+(window.rwTokenSub?window.rwTokenSub(tok()||''):''), c=null; try{ c=sessionStorage.getItem(k); }catch(e){}
+    if(c==='1'||c==='0'){ S.isG=c==='1'; return Promise.resolve(S.isG); }
+    return rpc('my_guide').then(function(d){ return !!(d&&d.enabled); },function(){ return false; })
+      .then(function(g){ S.isG=g; try{ sessionStorage.setItem(k,g?'1':'0'); }catch(e){} return g; });
+  }
   // 兩邊各有幾則還沒看
   function unreads(){
     if(isAdm()) return rpc('admin_chat_unread').catch(function(){ return null; }).then(function(d){ d=d||{}; S.un.am=Number(d.m)||0; S.un.ag=Number(d.g)||0; drawSw(); return S.un; });
     return Promise.all([rpc('my_chat_unread').catch(function(){ return 0; }), S.isG?rpc('guide_chat_unread').catch(function(){ return 0; }):0])
       .then(function(r){ S.un.m=Number(r[0])||0; S.un.g=Number(r[1])||0; drawSw(); return S.un; });
   }
-  // 上面的切換：只有後台有「會員｜引路人」（跟誰聊）
-  function tabs(){ return isAdm()?[['admin','會員','am'],['admin_g','引路人','ag']]:null; }   // 會員、引路人各看各的，不在這裡切換
+  // 上面的切換：引路人帳號＝會員｜引路人；後台＝會員｜引路人（跟誰聊）
+  function tabs(){ return isAdm()?[['admin','會員','am'],['admin_g','引路人','ag']]:S.isG?[['member','會員','m'],['guide','引路人','g']]:null; }
   function swHtml(){ var T=tabs(); if(!T) return '';
     return '<div class="ch-sw" role="tablist" aria-label="'+(isAdm()?'切換對象':'切換身分')+'">'+T.map(function(r){ var on=S.role===r[0];
       return '<button type="button" role="tab" aria-selected="'+on+'"'+(on?' class="on"':'')+' data-ch-role="'+r[0]+'">'+r[1]+'<i data-ch-un="'+r[2]+'"></i></button>'; }).join('')+'</div>'; }
@@ -341,7 +348,7 @@
     load(true); S.timer=setInterval(function(){ load(false); },6000);
     setTimeout(function(){ if(window.matchMedia('(min-width:700px)').matches) ta.focus(); },60);
   }
-  // opt：{role:'member'|'guide'|'admin'|'admin_g', id:'對方 id'（跟官方聊＝'official'）, name:'對方名字', cid:'客戶 id', auto:後台自動選分頁}
+  // opt：{role:'member'|'guide'|'admin'|'admin_g', id:'對方 id'（跟官方聊＝'official'）, name:'對方名字', cid:'客戶 id', auto:後台自動選分頁, pref:沒指定 role 時先選哪邊}
   function open(opt){
     opt=opt||{}; css(); S.gc=null; S.role=['guide','admin','admin_g'].indexOf(opt.role)>=0?opt.role:'member';
     if(!tok()){ location.href='account.html?next='+encodeURIComponent(location.pathname.split('/').pop()+location.search+'#chat'); return; }
@@ -357,13 +364,21 @@
         var pf=e.target.closest('[data-ch-prof]'); if(pf){ close(); var u=new URL(pf.href,location.href); if(u.pathname===location.pathname && u.search===location.search){ e.preventDefault(); window.scrollTo(0,0); } return; }   // 已經在這位的介紹頁：關掉私訊就好
         var r=e.target.closest('[data-ch-open]'); if(r) thread(r.getAttribute('data-ch-open'),r.getAttribute('data-ch-name'),false,r.getAttribute('data-ch-cid')||''); }); }
     mask.hidden=false; document.body.style.overflow='hidden'; document.addEventListener('keydown',onKey);
+    var auto=!opt.role;   // 從右上角 💬 打開：引路人帳號自動選有新訊息的那邊
     if(!opt.id && isAdm()){   // 後台：從右上角 💬 打開（auto）就選有新訊息的那邊
       if(!opt.auto) return list();
       stop(); S.view='list'; box.innerHTML=head('私訊','',false)+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
       unreads().then(function(u){ if(mask.hidden) return; var last=''; try{ last=sessionStorage.getItem('rw_achat_role')||''; }catch(e){}
         S.role=(u.ag>0&&!u.am)?'admin_g':(u.am>0&&!u.ag)?'admin':(last==='admin'||last==='admin_g')?last:'admin'; list(); });
       return; }
-    if(!opt.id) return list();
+    if(!opt.id){ stop(); S.view='list'; box.innerHTML=head('私訊','',false)+'<div class="ch-body"><div class="ch-empty">載入中…</div></div>';
+      guideCheck().then(function(g){ if(mask.hidden) return;
+        if(!g){ S.role='member'; return list(); }
+        return unreads().then(function(u){ if(mask.hidden) return;
+          if(auto) S.role=(u.g>0&&!u.m)?'guide':(u.m>0&&!u.g)?'member':(opt.pref==='guide'?'guide':'member');   // 只有一邊有新訊息就選那邊，不然選現在這邊（引路人後台＝引路人）
+          list(); }); }).catch(function(){ if(!mask.hidden) list(); });
+      return; }
+    if(!isAdm()) guideCheck();
     if(opt.id){ thread(opt.id,opt.name||'',false,opt.cid||''); if(!opt.name && !isOff()){ rpc(api().threads).then(function(L){ (L||[]).forEach(function(x){ var id=peerG()?x.guide_id:x.member_uid; if(id===S.id && S.view==='thread'){ S.name=peerG()?x.guide_name:x.name; var t=box.querySelector('.ch-t'); if(t && S.name) t.firstChild.nodeValue=S.name; } }); }).catch(function(){}); } }
   }
   window.RWChat={open:open, close:close};
