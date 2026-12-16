@@ -111,7 +111,7 @@ window.rwTour=function(kind,force){
   var go=function(){ if(window.RWTour) window.RWTour.start(kind||'member',!!force); };
   if(window.RWTour) return go();
   if(window._rwTourLoading) return; window._rwTourLoading=true;
-  var s=document.createElement('script'); s.src='tour.js?v=20261215b';
+  var s=document.createElement('script'); s.src='tour.js?v=20261216a';
   s.onload=function(){ window._rwTourLoading=false; go(); };
   s.onerror=function(){ window._rwTourLoading=false; };
   document.head.appendChild(s);
@@ -229,7 +229,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
 })();
 
 // 手機版底部分頁列（首頁／測驗／每日一抽／引路人／會員）；訂單從「會員」進去：≤ 768px 才出現；我的後台也有
-// 引路人後台（account.html#guide）換成引路人的下排：預約／客戶管理／設定（rwTabs('guide')；按了交給頁面的 rwGuideTab）；私訊用右上角 💬
+// 引路人後台（account.html#guide）換成引路人的下排：預約／客戶管理／交易／設定（rwTabs('guide')；按了交給頁面的 rwGuideTab；交易的紅色數字用 rwTabBadge）；私訊用右上角 💬
 // 我的後台（admin.html）：預約／用戶管理／設定（按了交給 admin.html 的 rwAdminTab；紅色數字用 rwTabBadge）
 (function(){
   var path=(location.pathname.split('/').pop()||'index.html');
@@ -244,9 +244,10 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
   var GT=[
     {k:'book', t:'預約', i:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="m9.3 14.6 1.8 1.8 3.6-3.6"/>'},
     {k:'cust', t:'客戶管理', i:'<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.2 5.6a3.2 3.2 0 0 1 0 6M17 14.7c2 .6 3.2 2.3 3.5 4.8"/>'},
+    {k:'tx', t:'交易', i:'<path d="M6.5 3.5h11v17l-2.2-1.5-1.9 1.5-1.9-1.5-1.9 1.5-1.9-1.5-2.2 1.5z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>'},
     {k:'set', t:'設定', i:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>'}
   ];
-  var AT=[{k:'book',t:'預約',i:GT[0].i},{k:'users',t:'用戶管理',i:GT[1].i},{k:'set',t:'設定',i:GT[2].i}];
+  var AT=[{k:'book',t:'預約',i:GT[0].i},{k:'users',t:'用戶管理',i:GT[1].i},{k:'set',t:'設定',i:GT[3].i}];
   var MODE=/^admin\.html$/.test(path)?'admin':'member', GON='book';
   var css=document.createElement('style');
   // 登入畫面不放下排：頁面在 <html> 加 class rw-notab（會員中心、我的後台的登入畫面）
@@ -264,7 +265,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
   document.head.appendChild(css);
   function html(){
     if(MODE==='guide'||MODE==='admin'){ var ad=MODE==='admin';
-      return (ad?AT:GT).map(function(x){ var on=x.k===GON; return '<a href="'+(ad?'admin.html':'account.html#guide')+'" data-gtab="'+x.k+'"'+(on?' class="on" aria-current="page"':'')+'><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+(ad?'<b data-tn="'+x.k+'" aria-hidden="true"></b>':'')+'</span>'+x.t+'<span class="dot"></span></a>'; }).join(''); }
+      return (ad?AT:GT).map(function(x){ var on=x.k===GON; return '<a href="'+(ad?'admin.html':'account.html#guide')+'" data-gtab="'+x.k+'"'+(on?' class="on" aria-current="page"':'')+'><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg><b data-tn="'+x.k+'" aria-hidden="true"></b></span>'+x.t+'<span class="dot"></span></a>'; }).join(''); }
     return T.map(function(x){ var on=!x.draw && x.on.test(path); return '<a href="'+x.h+'"'+(x.draw?' data-draw':'')+(on?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+x.t+'<span class="dot"></span></a>'; }).join('');
   }
   function mount(){ var nav=document.querySelector('.rw-tab');
@@ -282,7 +283,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
   // 管理員帳號：會員這邊顯示「⇄ 後台」（到我的後台）；我的後台那邊是 admin.html 自己的「⇄ 會員」
   window.rwModeBtn=function(){ var b=document.getElementById('rw-modeb'); if(!b) return; var g=MODE==='guide', a=!g&&rwIsAdminTk();
     b.querySelector('span').textContent=g?'會員':(a?'後台':'引路人'); b.setAttribute('aria-label',g?'切換到會員（回首頁）':(a?'切換到我的後台':'切換到引路人後台')); };
-  // 下排的紅色數字（我的後台）：k＝哪一個、n＝幾筆（0 就不顯示）
+  // 下排的紅色數字（我的後台、引路人後台的「交易」）：k＝哪一個、n＝幾筆（0 就不顯示）
   window.rwTabBadge=function(k,n){ var b=document.querySelector('.rw-tab [data-tn="'+k+'"]'); if(!b) return; n=Number(n)||0; b.textContent=n>99?'99+':String(n); b.classList.toggle('on',n>0);
     var a=b.closest('a'); if(a){ var t=a.textContent.replace(/[0-9+]/g,'').trim(); a.setAttribute('aria-label',n>0?t+'，'+n+' 筆待處理':t); } };
   window.rwTabOn=function(k){ GON=k; document.querySelectorAll('.rw-tab [data-gtab]').forEach(function(a){ var on=a.getAttribute('data-gtab')===k; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); };
@@ -332,9 +333,9 @@ window.addEventListener('load',function(){
     var panel=document.createElement('div'); panel.className='rw-npanel'; panel.id='rw-npanel';
     var cb=navIn.querySelector('.rw-burger-cb'); navIn.insertBefore(wrap, cb||navIn.querySelector('.rw-links')); navIn.appendChild(panel);
     var KEY=isAdmin?'rw_notif_seen':'rw_mnotice_seen', LIST=[];
-    // 手機通知（push.js）：會員、引路人的面板最上面一行「開啟手機通知」；同一個元素留著，重畫面板時狀態不會不見
+    // 手機通知（push.js）：面板最上面一行「開啟手機通知／✓ 已開啟＋測試」（會員、引路人、管理員都有）；同一個元素留著，重畫面板時狀態不會不見
     var pushEl=document.createElement('div'); pushEl.id='rw-npush';
-    if(!isAdmin){ var ps=document.createElement('script'); ps.src='push.js?v=20261215a'; ps.async=true; document.head.appendChild(ps); }
+    if(!window.rwPush && !document.querySelector('script[src^="push.js"]')){ var ps=document.createElement('script'); ps.src='push.js?v=20261216a'; ps.async=true; document.head.appendChild(ps); }
     if(isAdmin){ try{ if(!localStorage.getItem(KEY)) localStorage.setItem(KEY,new Date().toISOString()); }catch(e){} }  // 跟後台一樣：第一次不把舊資料全算未讀
     function seen(){ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } }
     function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
@@ -345,7 +346,7 @@ window.addEventListener('load',function(){
     function rpc(name){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+name,{method:'POST',headers:H(),body:'{}'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
     function rest(q){ return fetch(window.SUPA.url+'/rest/v1/'+q,{headers:H()}).then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }); }
     // 會員：自己的通知
-    // 私訊不放小鈴鐺（會員、引路人都一樣；右上角 💬 的紅點就會提醒）
+    // 私訊不放小鈴鐺（會員、引路人都一樣；右上角 💬 的紅點就會提醒）；手機通知的測試通知（#pushtest）也不放
     // 我的通知分類：全部／預約／提醒／課程／商品（有的分類才出現；看 member_notices.kind，沒有就看標題）；管理員的後台通知用 ACATS
     var NCATS=[['all','全部'],['booking','預約'],['remind','提醒'],['course','課程'],['shop','商品'],['other','其他']], NCAT='all', LAST={pins:[],prev:''};
     // 管理員的「後台通知」：分類跟後台小鈴鐺一樣（全部｜測驗｜會員・引路人｜預約），四個都固定顯示
@@ -360,7 +361,7 @@ window.addEventListener('load',function(){
       if(/課程/.test(t)) return 'course';
       if(/預約|改期|視訊|出席|服務已完成|已退費|取消/.test(t)) return 'booking';
       return 'other'; }
-    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
+    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)|#pushtest$/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
     // 管理員：跟後台鈴鐺一樣的通知（新會員、測驗、引路人申請、引路人新增方案、引路人更新設定、新預約、會員取消、課程退費）
     function loadAdmin(){
       return Promise.all([
@@ -414,10 +415,10 @@ window.addEventListener('load',function(){
       h+=(pins||[]).map(function(x){ return '<a class="rw-ni pin" href="'+esc(x.link)+'"><div class="t"><span>'+esc(x.title)+'</span></div><div class="b">'+esc(x.body)+'</div></a>'; }).join('');
       h+=list.length?list.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(NCAT!=='all'?'目前沒有這類通知':isAdmin?'目前沒有新通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
       panel.innerHTML=h;
-      if(!isAdmin){ var tp=panel.querySelector('.rw-ntop'); if(tp) tp.parentNode.insertBefore(pushEl, tp.nextSibling); } }
+      var tp=panel.querySelector('.rw-ntop'); if(tp) tp.parentNode.insertBefore(pushEl, tp.nextSibling); }
     function refresh(){ rwWithSupa(function(){ load().then(function(l){ LIST=l||[]; badge(); }); }); }
     document.getElementById('rw-bell').onclick=function(e){ e.stopPropagation();
-      if(panel.classList.toggle('on')){ NCAT='all'; var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge(); if(!isAdmin && window.rwPush) window.rwPush.row(pushEl);
+      if(panel.classList.toggle('on')){ NCAT='all'; var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge(); if(window.rwPush) window.rwPush.row(pushEl);
         rwWithSupa(function(){ Promise.all([load(),reminders()]).then(function(r){ LIST=r[0]||LIST; draw(r[1],prev); badge(); }); }); } };
     panel.addEventListener('click',function(e){ e.stopPropagation(); var c=e.target.closest('[data-ncat]'); if(c){ NCAT=c.getAttribute('data-ncat'); draw(LAST.pins,LAST.prev); } });
     document.addEventListener('click',function(){ panel.classList.remove('on'); });
