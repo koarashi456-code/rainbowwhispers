@@ -773,6 +773,7 @@
               <button class="nchip" data-nf="member">會員・引路人</button>
               <button class="nchip" data-nf="booking">預約</button>
             </div>
+            <div id="rw-npush"></div>   <!-- 手機通知：開啟／✓ 已開啟＋測試（push.js） -->
             <div id="nlist"></div>
           </div>
         </div>
@@ -2583,7 +2584,7 @@ function renderPanel(prevSeen){
     };
   });
 }
-function openBell(){ var prev=seenTs(); setSeen(new Date().toISOString()); $('#npanel').classList.add('open'); renderPanel(prev); updateBadge(); }
+function openBell(){ var prev=seenTs(); setSeen(new Date().toISOString()); $('#npanel').classList.add('open'); renderPanel(prev); updateBadge(); if(window.rwPush) window.rwPush.row($('#rw-npush')); }
 function closeBell(){ $('#npanel').classList.remove('open'); }
 (function(){
   var bell=$('#bell'); if(!bell) return;
@@ -2915,6 +2916,7 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261215e"></script>   <!-- 手機下排：預約／用戶管理／設定（我的後台自己的） -->
+<script src="nav.js?v=20261216a"></script>   <!-- 手機下排：預約／用戶管理／設定（我的後台自己的） -->
+<script src="push.js?v=20261216a"></script>  <!-- 小鈴鐺最上面「開啟手機通知」：新預約、新會員、退費申請、私訊會跳到手機 -->
 </body>
 </html>

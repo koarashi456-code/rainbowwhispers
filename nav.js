@@ -332,9 +332,9 @@ window.addEventListener('load',function(){
     var panel=document.createElement('div'); panel.className='rw-npanel'; panel.id='rw-npanel';
     var cb=navIn.querySelector('.rw-burger-cb'); navIn.insertBefore(wrap, cb||navIn.querySelector('.rw-links')); navIn.appendChild(panel);
     var KEY=isAdmin?'rw_notif_seen':'rw_mnotice_seen', LIST=[];
-    // 手機通知（push.js）：會員、引路人的面板最上面一行「開啟手機通知」；同一個元素留著，重畫面板時狀態不會不見
+    // 手機通知（push.js）：面板最上面一行「開啟手機通知／✓ 已開啟＋測試」（會員、引路人、管理員都有）；同一個元素留著，重畫面板時狀態不會不見
     var pushEl=document.createElement('div'); pushEl.id='rw-npush';
-    if(!isAdmin){ var ps=document.createElement('script'); ps.src='push.js?v=20261215a'; ps.async=true; document.head.appendChild(ps); }
+    if(!window.rwPush && !document.querySelector('script[src^="push.js"]')){ var ps=document.createElement('script'); ps.src='push.js?v=20261216a'; ps.async=true; document.head.appendChild(ps); }
     if(isAdmin){ try{ if(!localStorage.getItem(KEY)) localStorage.setItem(KEY,new Date().toISOString()); }catch(e){} }  // 跟後台一樣：第一次不把舊資料全算未讀
     function seen(){ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } }
     function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
@@ -345,7 +345,7 @@ window.addEventListener('load',function(){
     function rpc(name){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+name,{method:'POST',headers:H(),body:'{}'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
     function rest(q){ return fetch(window.SUPA.url+'/rest/v1/'+q,{headers:H()}).then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }); }
     // 會員：自己的通知
-    // 私訊不放小鈴鐺（會員、引路人都一樣；右上角 💬 的紅點就會提醒）
+    // 私訊不放小鈴鐺（會員、引路人都一樣；右上角 💬 的紅點就會提醒）；手機通知的測試通知（#pushtest）也不放
     // 我的通知分類：全部／預約／提醒／課程／商品（有的分類才出現；看 member_notices.kind，沒有就看標題）；管理員的後台通知用 ACATS
     var NCATS=[['all','全部'],['booking','預約'],['remind','提醒'],['course','課程'],['shop','商品'],['other','其他']], NCAT='all', LAST={pins:[],prev:''};
     // 管理員的「後台通知」：分類跟後台小鈴鐺一樣（全部｜測驗｜會員・引路人｜預約），四個都固定顯示
@@ -360,7 +360,7 @@ window.addEventListener('load',function(){
       if(/課程/.test(t)) return 'course';
       if(/預約|改期|視訊|出席|服務已完成|已退費|取消/.test(t)) return 'booking';
       return 'other'; }
-    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
+    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)|#pushtest$/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
     // 管理員：跟後台鈴鐺一樣的通知（新會員、測驗、引路人申請、引路人新增方案、引路人更新設定、新預約、會員取消、課程退費）
     function loadAdmin(){
       return Promise.all([
@@ -414,10 +414,10 @@ window.addEventListener('load',function(){
       h+=(pins||[]).map(function(x){ return '<a class="rw-ni pin" href="'+esc(x.link)+'"><div class="t"><span>'+esc(x.title)+'</span></div><div class="b">'+esc(x.body)+'</div></a>'; }).join('');
       h+=list.length?list.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(NCAT!=='all'?'目前沒有這類通知':isAdmin?'目前沒有新通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
       panel.innerHTML=h;
-      if(!isAdmin){ var tp=panel.querySelector('.rw-ntop'); if(tp) tp.parentNode.insertBefore(pushEl, tp.nextSibling); } }
+      var tp=panel.querySelector('.rw-ntop'); if(tp) tp.parentNode.insertBefore(pushEl, tp.nextSibling); }
     function refresh(){ rwWithSupa(function(){ load().then(function(l){ LIST=l||[]; badge(); }); }); }
     document.getElementById('rw-bell').onclick=function(e){ e.stopPropagation();
-      if(panel.classList.toggle('on')){ NCAT='all'; var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge(); if(!isAdmin && window.rwPush) window.rwPush.row(pushEl);
+      if(panel.classList.toggle('on')){ NCAT='all'; var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge(); if(window.rwPush) window.rwPush.row(pushEl);
         rwWithSupa(function(){ Promise.all([load(),reminders()]).then(function(r){ LIST=r[0]||LIST; draw(r[1],prev); badge(); }); }); } };
     panel.addEventListener('click',function(e){ e.stopPropagation(); var c=e.target.closest('[data-ncat]'); if(c){ NCAT=c.getAttribute('data-ncat'); draw(LAST.pins,LAST.prev); } });
     document.addEventListener('click',function(){ panel.classList.remove('on'); });
