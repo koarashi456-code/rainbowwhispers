@@ -434,6 +434,7 @@
   .g-dtabs{width:420px;max-width:100%;margin:4px auto 16px;background:#F1E7D6}
   .g-dtabs button{position:relative;min-height:40px;padding:0 6px;font-size:14.5px}
   .gpage.g-intro .gsec-lab{display:block;margin-top:4px}
+  .gsub-lab{font-size:13px;color:var(--soft);font-weight:500;text-align:left;margin:22px 2px 8px}   /* 設定裡的第二段小標「接案設定」（服務地點、接案上限） */
   @media (max-width:768px){ #guide-portal .g-dtabs{display:none} #guide-portal{margin-top:16px} }   /* 手機用下排；上面有標題列，不用再空一大段 */
   @media (max-width:360px){ .g-bseg.g-three button{font-size:13px} }
   .gpage-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px;text-align:left}
@@ -656,11 +657,15 @@
     </div>
   </div>
 
+  <div class="gsub-lab">接案設定</div>
+  <div class="gset-d">在哪裡服務、每月／每天最多接幾小時</div>
+  <div class="gplain"><div id="g-locs" style="display:none;margin-bottom:10px"></div><div id="g-caps" style="display:none"></div></div>
+
   </div>
   <div class="gsec-lab">可預約時間</div>
   <div class="gset-pane" data-pane="slots">
-  <div class="gset-d">排客人可以預約的時段</div>
-  <div class="gplain"><div id="g-locs" style="display:none;margin-bottom:10px"></div><div id="g-caps" style="display:none;margin-bottom:10px"></div><div id="sl-editor"></div></div>
+  <div class="gset-d">排客人可以預約的時段（服務地點、接案上限在「設定」）</div>
+  <div class="gplain"><div id="sl-editor"></div></div>
 
   </div>
   <div class="gsec-lab">我的方案</div>
@@ -985,7 +990,7 @@ function drawCalDetail(idx){
   if(td) td.onclick=function(){ var t=new Date(); CAL.y=t.getFullYear(); CAL.m=t.getMonth()+1; CAL.sel=calTodayKey(); drawCal(); };
 })();
 // 引路人後台分四個（手機＝下排、電腦＝上面一排 #g-dtabs）：
-//   預約＝上面切換「我的行程｜我的方案｜可預約時間」（一進來就是行程月曆）、客戶管理、交易＝「交易紀錄｜報表」、設定＝我的介紹＋新手教學、登出
+//   預約＝上面切換「我的行程｜我的方案｜可預約時間」（一進來就是行程月曆）、客戶管理、交易＝「交易紀錄｜報表」、設定＝我的介紹＋接案設定（服務地點、接案上限）＋新手教學、登出
 var GGRP={book:['我的行程','我的方案','可預約時間'], cust:['客戶管理'], tx:['交易紀錄','報表'], set:['我的介紹']};
 var GLAB={book:'預約', cust:'客戶管理', tx:'交易', set:'設定'};
 var GLAST={book:'我的行程', tx:'交易紀錄'}, GTAB='book', GBN=0;   // GBN：交易紀錄的紅色數字（還沒處理的）
@@ -1039,7 +1044,7 @@ function gView(page){
 function showGuideTab(k){ var list=GGRP[k]||GGRP.book; gView(list.length>1?(GLAST[k]||list[0]):list[0]); }
 // 預約：我的行程（月曆）、我的方案、可預約時間；沒指定就停在上次那個
 function showGuideBook(k){ gView(GGRP.book.indexOf(k)>=0?k:GLAST.book); }
-// 設定：我的介紹＋新手教學、登出
+// 設定：我的介紹、接案設定（服務地點、接案上限）＋新手教學、登出
 function showGuideSet(){ gView('我的介紹'); }
 function showGuideMenu(){ showGuideBook(); }   // 引路人後台首頁＝預約
 function openGuidePage(t){ gView(t); }
