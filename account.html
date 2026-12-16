@@ -92,8 +92,6 @@
   .mc-list .mc-v{display:inline-flex;align-items:center;gap:6px;color:var(--brush);font-weight:600;font-variant-numeric:tabular-nums}
   .mc-list .mc-v .chev{font-weight:400}
   .mc-list #mc-order-stat{border-bottom:0}
-  .mc-list #mc-admin .il{color:var(--brush);font-weight:600}
-  .mc-adm{font-size:11.5px;font-weight:600;color:#4A3A2A;background:var(--rainbow);border-radius:999px;padding:2px 10px}
   .mc-list #mc-pkg-wrap{border-top:1px solid var(--line)}
   .mc-pkfold{width:100%;font:inherit;background:none;border:0;border-bottom:0!important;text-align:left;color:inherit;cursor:pointer;padding:11px 0}
   .mc-pkfold .mc-v{font-weight:500;font-size:13.5px}
@@ -493,7 +491,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261216a"></script>
+<script src="nav.js?v=20261216b"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -575,7 +573,6 @@
   </div>
   <div class="sec-lab">我的帳戶</div>
   <div class="info-card mc-list">
-    <div class="irow link" id="mc-admin" role="link" tabindex="0" style="display:none"><span class="il">我的後台</span><span class="iv mc-v"><span class="mc-adm">管理員</span><span class="chev">›</span></span></div>
     <div class="irow link" id="mc-order-stat" role="link" tabindex="0"><span class="il">我的訂單</span><span class="iv mc-v"><span id="mc-order-count">0</span> 筆<span class="chev">›</span></span></div>
     <div id="mc-pkg-wrap" style="display:none">
       <button type="button" class="irow link mc-pkfold" id="mc-pk-fold" aria-expanded="false" aria-controls="mc-pkgs"><span class="il">我的課程</span><span class="iv mc-v"><span id="mc-pk-sum"></span><span class="chev" id="mc-pk-chev">▾</span></span></button>
@@ -751,7 +748,6 @@
 var RW_RECOVERY=/(^|[#&?])type=recovery(&|$)/.test(location.hash+'&'+location.search.slice(1));
 var RW_AUTH_ERR=(function(){ var m=/(?:^|[#&?])error_description=([^&]*)/.exec(location.hash+'&'+location.search.slice(1)), c=/(?:^|[#&?])error_code=([^&]*)/.exec(location.hash+'&'+location.search.slice(1)); if(!m && !c) return ''; try{ return (c?c[1]:'')+' '+decodeURIComponent((m?m[1]:'').replace(/\+/g,' ')); }catch(e){ return 'link_error'; } })();
 var db=supabase.createClient(window.SUPA.url, window.SUPA.key);
-var ADMIN_UID='0c7fd203-07c3-48ac-b94d-76965acfe733';
 var LIFF_ID='2011366993-BX0MLyu0';
 var mode='login';
 function $(s){return document.querySelector(s);}
@@ -778,7 +774,6 @@ function enterMember(o){
   if(/^#g(uide|tour)$/.test(location.hash)) try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   if(window.rwTabs) window.rwTabs('member');
   var nm=o.name || (o.user_metadata&&o.user_metadata.name) || '';
-  var adm=$('#mc-admin'); if(adm) adm.style.display=(o.id && o.id===ADMIN_UID)?'':'none';   // 管理員：多一行「我的後台」
   $('#mc-name').textContent=nm||'會員';
   $('#mc-mail').textContent=o.email||(o.line?'LINE 登入':'')||'';
   $('#mc-f-mail').textContent=o.email||'';
@@ -1694,7 +1689,7 @@ function drawGuideCaps(){
 }
 // 角色（測驗配對）＋自動提醒設定（SQL：my_guide_settings、set_my_roles、set_my_remind_cfg）
 var GROLES=[{k:'陪伴',t:'陪伴者',s:'聽客人說、陪他走一段'},{k:'支持',t:'支持者',s:'給客人鼓勵和力量'},{k:'教練',t:'教練',s:'幫客人定目標、推他行動'},{k:'指引',t:'指引者',s:'直接給方向和答案'}];
-var GRM=[{k:'day_before',t:'預約前一天提醒',s:'客人小鈴鐺置頂「明天 15:00 有預約」'},{k:'unpaid',t:'還沒付款提醒',s:'匯款訂單下單 24 小時後還沒填末 5 碼，提醒結帳'},{k:'next',t:'課程下一堂提醒',s:'上完一堂 7 天後還沒約下一堂，提醒來約第 N 堂'}];
+var GRM=[{k:'day_before',t:'預約前一天提醒',s:'客人小鈴鐺置頂「明天 15:00 有預約」；客人有開手機通知的話，前一天和 1 小時前也會跳通知'},{k:'unpaid',t:'還沒付款提醒',s:'匯款訂單下單 24 小時後還沒填末 5 碼，提醒結帳'},{k:'next',t:'課程下一堂提醒',s:'上完一堂 7 天後還沒約下一堂，提醒來約第 N 堂'}];
 async function loadGuideSettings(){
   var st=null; try{ var r=await db.rpc('my_guide_settings'); if(!r.error && r.data) st=r.data; }catch(e){}
   var rw=$('#gi-roles-wrap'), rm=$('#g-remind');
@@ -1810,7 +1805,7 @@ async function route(){
   if(RW_RECOVERY && s){ authPanel('reset',s.user); return; }   // 點了重設密碼信：先設定新密碼
   if(RW_AUTH_ERR && !s){ authPanel('forgot'); fgMsg(/expired|invalid/i.test(RW_AUTH_ERR)?'這個連結已經過期或用過了，請再寄一次重設密碼信':'連結打不開：'+RW_AUTH_ERR.trim()+'，請再寄一次','#C0506A'); clearAuthHash(); return; }
   if(s){
-    afterLogin(s.user); return;   // 管理員也跟一般會員一樣進會員中心（多一行「我的後台」）
+    afterLogin(s.user); return;   // 管理員也跟一般會員一樣進會員中心（畫面一樣；到我的後台用上面標題列的「⇄ 後台」）
   }
   if(typeof liff!=='undefined' && liff.isLoggedIn && liff.isLoggedIn()){
     try{ var p=await liff.getProfile(); saveLineMember(p); enterMember({name:p.displayName,line:true}); return; }catch(e){}
@@ -1929,8 +1924,6 @@ $('#mc-tour').onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.prevent
 $('#g-tour').onclick=function(){ showGuideBook('我的行程'); if(window.rwTour) window.rwTour('guide',true); };
 window.addEventListener('hashchange',function(){ var h=location.hash; if(/^#g(uide|tour)$/.test(h) && GUIDE_DATA){ enterGuide(GUIDE_DATA); if(h==='#gtour') setTimeout(function(){ if(window.rwTour) window.rwTour('guide',true); },500); } });
 // 我的訂單卡 → 訂單頁；設定走右上角齒輪
-$('#mc-admin').onclick=function(){ location.href='admin.html'; };
-$('#mc-admin').onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); location.href='admin.html'; } };
 $('#mc-order-stat').onclick=function(){ location.href='orders.html'; };
 $('#mc-order-stat').onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); location.href='orders.html'; } };
 $('#mc-gear').onclick=function(){ var e=$('#mc-pw'); if(e) e.scrollIntoView({behavior:'smooth',block:'center'}); };

@@ -6,7 +6,7 @@
    - 測試通知（SQL：push_test、push_test_status）：這支手機收到就打勾；送不到就顯示原因（代碼），按「重新開啟」可以重新登記這支手機
    - iPhone：要先「加入主畫面」、從主畫面的彩之語打開才能開（Safari 分頁不行），這時改顯示怎麼加
    - 已經開過的裝置每次打開網站會再記一次（換帳號登入，通知就跟著換人）
-   需要：同一層的 sw.js、SQL（手機通知、手機通知2）、Supabase Edge Function「send-push」
+   需要：同一層的 sw.js、SQL（手機通知、手機通知3）、Supabase Edge Function「send-push」
    nav.js（網站的小鈴鐺）、admin.html（我的後台的小鈴鐺）會載這支 */
 (function(){
   if (window.rwPush) return;
@@ -129,7 +129,7 @@
   function css(){ if (document.getElementById('rw-npush-css')) return; var s = document.createElement('style'); s.id = 'rw-npush-css'; s.textContent = CSS; document.head.appendChild(s); }
   var PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>';
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(m){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
-  function events(){ return isAdmin() ? '新預約、新會員、退費申請、私訊' : '新預約、提醒、私訊'; }
+  function events(){ return isAdmin() ? '新預約、新會員、退費申請、私訊' : '預約、預約提醒、私訊'; }
   function what(){ return '有' + events() + '時，手機會直接跳出來'; }
   // 送不到的說明：管理員看得到要去哪裡修；會員、引路人只看到簡單的說明＋代碼
   function failText(r){
@@ -161,7 +161,7 @@
       test().then(function(r){
         if (r.ok) { onRow('✓ 收到測試通知了', r.pv ? '試用版只是示範：正式網站才會真的跳出通知' : '之後有' + events() + '，手機就會這樣跳出來'); return; }
         // 資料庫還沒有測試通知的功能（SQL 還沒跑）：一樣算開好了
-        if (r.why === 'start' && r.code === 404) { onRow('✓ 手機通知已開啟', isAdmin() ? '測試通知要先在 Supabase 跑「手機通知2」這份 SQL' : ''); return; }
+        if (r.why === 'start' && r.code === 404) { onRow('✓ 手機通知已開啟', isAdmin() ? '測試通知要先在 Supabase 跑「手機通知3」這份 SQL' : ''); return; }
         var f = failText(r);
         var box = paint('bad', f.t, f.s, f.re ? '<button type="button" class="go">重新開啟</button>' : '<button type="button" class="go ghost">再試一次</button>', f.why);
         var b = box.querySelector('.go');

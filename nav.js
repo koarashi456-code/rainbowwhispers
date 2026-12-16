@@ -335,7 +335,7 @@ window.addEventListener('load',function(){
     var KEY=isAdmin?'rw_notif_seen':'rw_mnotice_seen', LIST=[];
     // 手機通知（push.js）：面板最上面一行「開啟手機通知／✓ 已開啟＋測試」（會員、引路人、管理員都有）；同一個元素留著，重畫面板時狀態不會不見
     var pushEl=document.createElement('div'); pushEl.id='rw-npush';
-    if(!window.rwPush && !document.querySelector('script[src^="push.js"]')){ var ps=document.createElement('script'); ps.src='push.js?v=20261216a'; ps.async=true; document.head.appendChild(ps); }
+    if(!window.rwPush && !document.querySelector('script[src^="push.js"]')){ var ps=document.createElement('script'); ps.src='push.js?v=20261216b'; ps.async=true; document.head.appendChild(ps); }
     if(isAdmin){ try{ if(!localStorage.getItem(KEY)) localStorage.setItem(KEY,new Date().toISOString()); }catch(e){} }  // 跟後台一樣：第一次不把舊資料全算未讀
     function seen(){ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } }
     function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
@@ -361,7 +361,8 @@ window.addEventListener('load',function(){
       if(/課程/.test(t)) return 'course';
       if(/預約|改期|視訊|出席|服務已完成|已退費|取消/.test(t)) return 'booking';
       return 'other'; }
-    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)|#pushtest$/.test(String(x.link||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
+    // 不列在這裡的：私訊（💬 看）、測試通知、預約提醒的手機推播（上面已經有置頂提醒）、管理員的手機推播（後台通知另外算）
+    function loadMember(){ return rpc('my_notices').then(function(d){ return (Array.isArray(d)?d:[]).filter(function(x){ return !/#g?chat(=|$)|#pushtest$/.test(String(x.link||'')) && !/^(push_remind|admin)$/.test(String(x.kind||'')); }).map(function(x){ return {title:x.title,body:x.body,link:x.link||'orders.html',ts:x.created_at,cat:ncat(x)}; }); }); }
     // 管理員：跟後台鈴鐺一樣的通知（新會員、測驗、引路人申請、引路人新增方案、引路人更新設定、新預約、會員取消、課程退費）
     function loadAdmin(){
       return Promise.all([
