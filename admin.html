@@ -480,7 +480,11 @@
   .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
   .fgrid label{display:flex;flex-direction:column;font-size:11.5px;color:var(--soft);gap:4px}
   .fgrid .in{font:inherit;font-size:14px;color:var(--ink);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:9px;padding:8px 10px;outline:none}
-  .fgrid .in:focus{border-color:#C9A7DE;background:#fff}
+  .fgrid .in:focus{border-color:#C9A7DE;background-color:#fff}
+  /* 新增交易：每個框框一樣高（44px）、一樣寬；下拉選單用同一個小箭頭（手機、電腦看起來一樣） */
+  .fgrid .in{box-sizing:border-box;width:100%;min-width:0;height:44px;padding:0 12px}
+  .fgrid select.in{-webkit-appearance:none;appearance:none;padding-right:32px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%23A48C72' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px}
+  .fgrid .tx-svc-other{margin-top:6px}
   .shop-seg{display:inline-flex;background:#F3E9D6;border-radius:999px;padding:3px;margin:4px 0 12px}
   .shop-seg button{font:inherit;font-size:13.5px;color:var(--soft);background:none;border:0;border-radius:999px;padding:7px 16px;cursor:pointer}
   .shop-seg button.on{background:#fff;color:var(--brush);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -852,7 +856,7 @@
         <div class="fgrid">
           <label>客戶 *<span class="cbx"><input class="in cbx-input" id="tx-cust-q" placeholder="打字搜尋客戶…" autocomplete="off"><input type="hidden" id="tx-cust"><div class="cbx-pop" id="tx-cust-pop"></div></span></label>
           <label>引路人<span class="cbx"><input class="in cbx-input" id="tx-guide-q" placeholder="打字搜尋引路人（可留空）" autocomplete="off"><input type="hidden" id="tx-guide"><div class="cbx-pop" id="tx-guide-pop"></div></span></label>
-          <label>項目<input class="in" id="tx-service" placeholder="例：塔羅 60 分"></label>
+          <label>項目<select class="in" id="tx-plan" aria-label="項目"></select><input class="in tx-svc-other" id="tx-service" placeholder="自己填項目，例：塔羅 60 分" style="display:none" aria-label="自己填項目"></label>
           <label>預約／服務時間<span style="display:flex;gap:8px"><input class="in" id="tx-date" type="date" style="flex:1.3"><select class="in" id="tx-time" style="flex:1"></select></span></label>
           <label>金額 *<input class="in" id="tx-amount" type="number" min="0" placeholder="0"></label>
           <label>付款方式<select class="in" id="tx-method"><option>現金</option><option>刷卡</option><option>匯款</option></select></label>
@@ -1759,7 +1763,7 @@ function fillSelects(){
   $('#tx-fguide').innerHTML='<option value="">全部引路人</option>'+GUIDES.map(function(g){return '<option value="'+g.id+'">'+esc(guideLabel(g))+'</option>';}).join('');
 }
 // 可搜尋下拉：打字過濾、點選把 id 填進隱藏欄位（送出照常讀 $('#tx-cust').value 等）
-function setupCombo(qId,hidId,popId,getList,labelFn,subFn){
+function setupCombo(qId,hidId,popId,getList,labelFn,subFn,onPick){
   var q=document.getElementById(qId), hid=document.getElementById(hidId), pop=document.getElementById(popId);
   if(!q||!hid||!pop) return;
   function draw(){
@@ -1769,12 +1773,33 @@ function setupCombo(qId,hidId,popId,getList,labelFn,subFn){
     pop.classList.add('open');
   }
   q.addEventListener('focus',draw);
-  q.addEventListener('input',function(){ hid.value=''; draw(); });
-  pop.addEventListener('mousedown',function(e){ var o=e.target.closest('.cbx-opt'); if(!o)return; e.preventDefault(); var id=o.getAttribute('data-id'); hid.value=id; var it=getList().find(function(x){return String(x.id)===String(id);}); q.value=it?labelFn(it):''; pop.classList.remove('open'); });
+  q.addEventListener('input',function(){ var had=hid.value; hid.value=''; draw(); if(onPick && had) onPick(''); });
+  pop.addEventListener('mousedown',function(e){ var o=e.target.closest('.cbx-opt'); if(!o)return; e.preventDefault(); var id=o.getAttribute('data-id'); hid.value=id; var it=getList().find(function(x){return String(x.id)===String(id);}); q.value=it?labelFn(it):''; pop.classList.remove('open'); if(onPick) onPick(id); });
   document.addEventListener('click',function(e){ if(e.target!==q && !pop.contains(e.target)) pop.classList.remove('open'); });
 }
 setupCombo('tx-cust-q','tx-cust','tx-cust-pop',function(){return ALL;},custLabel,function(c){return [c.contact,c.phone,c.area,c.ref_code?('代碼'+c.ref_code):''].filter(Boolean).join(' · ');});
-setupCombo('tx-guide-q','tx-guide','tx-guide-pop',function(){return GUIDES.filter(function(g){return !g.pending;});},guideLabel,function(g){return g.region||g.email||'';});
+setupCombo('tx-guide-q','tx-guide','tx-guide-pop',function(){return GUIDES.filter(function(g){return !g.pending;});},guideLabel,function(g){return g.region||g.email||'';},function(gid){ fillTxPlans(gid); });
+// 新增交易的「項目」：下拉列出這位引路人已核准的方案（名稱 · 單位｜價格），選了自動填金額；最後一個「其他（自己填）」才打字
+function txPlanText(p){ return p.label+(p.unit?(' · '+p.unit):''); }
+var TXP_AUTO='';   // 上次自動填進「金額」的數字（自己改過就不再蓋掉）
+function fillTxPlans(gid){
+  var sel=$('#tx-plan'), oth=$('#tx-service'); if(!sel) return;
+  var L=gid?GPLANS.filter(function(p){ return p.guide_id===gid && p.approved; }):[];
+  var h=gid?(L.length?'<option value="">— 選方案 —</option>':'<option value="">— 這位引路人還沒有核准的方案 —</option>'):'<option value="">— 先選引路人，才有方案 —</option>';
+  h+=L.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(txPlanText(p))+'｜$'+Number(p.price||0).toLocaleString()+(Number(p.sessions)>=2?'（分次 '+Number(p.sessions)+' 堂）':'')+'</option>'; }).join('');
+  h+='<option value="__other">其他（自己填）</option>';
+  sel.innerHTML=h; sel.value=''; oth.style.display='none'; oth.value='';
+  var am=$('#tx-amount'); if(am && TXP_AUTO && am.value===TXP_AUTO){ am.value=''; } TXP_AUTO='';
+}
+$('#tx-plan').onchange=function(){
+  var v=this.value, oth=$('#tx-service'), am=$('#tx-amount');
+  if(v==='__other'){ oth.style.display=''; oth.value=''; oth.focus(); return; }
+  oth.style.display='none';
+  var p=GPLANS.find(function(x){ return String(x.id)===v; });
+  oth.value=p?txPlanText(p):'';
+  if(p && am && (am.value==='' || am.value===TXP_AUTO)){ am.value=String(Number(p.price||0)); TXP_AUTO=am.value; }
+};
+fillTxPlans('');
 function statusBadge(st){
   var cls=st==='已完成'?'st-done':st==='已取消'?'st-cancel':st==='已退費'?'st-refund':st==='未出席'?'st-noshow':st==='已出貨'?'st-ship':'st-book';
   return '<span class="status-badge '+cls+'">'+esc(st||'—')+'</span>';
@@ -1791,7 +1816,7 @@ $('#tx-add').onclick=async function(){
   if(r.error){ msg.textContent='失敗：'+r.error.message; msg.style.color='#C0506A'; return; }
   msg.textContent='已新增'; msg.style.color='#4F8E6E'; setTimeout(function(){msg.textContent='';},1500);
   $('#tx-service').value=''; $('#tx-date').value=''; $('#tx-time').value=''; $('#tx-amount').value=''; $('#tx-notes').value='';
-  $('#tx-cust-q').value=''; $('#tx-cust').value=''; $('#tx-guide-q').value=''; $('#tx-guide').value='';
+  $('#tx-cust-q').value=''; $('#tx-cust').value=''; $('#tx-guide-q').value=''; $('#tx-guide').value=''; TXP_AUTO=''; fillTxPlans('');
   var rr=await db.from('transactions').select('*').order('created_at',{ascending:false}); var allTx=rr.data||[]; TX=allTx.filter(function(x){return !x.deleted;}); DEL.transactions=allTx.filter(function(x){return x.deleted;}); renderTx(); render(); renderTrash();
 };
 var TX_SORT={key:'appt',dir:-1};   // 預設依預約時間新→舊
