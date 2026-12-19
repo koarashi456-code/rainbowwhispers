@@ -421,6 +421,7 @@
   .gcd-foot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px;font-size:11.5px;color:var(--soft)}
   .gcd-foot .gc-saved{margin:0;flex:none}
   .cal-open span{font-size:12px;color:#3F7A5E;background:#E4F2E7;border-radius:999px;padding:3px 10px}
+  .cal-open span small{font-size:11.5px;color:#5E8F72;margin-left:5px}   /* 時段的地區 */
   .g-tour{display:block;margin:16px auto 0;font:inherit;font-size:14px;color:var(--brush);background:none;border:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 12px;cursor:pointer}
   /* 引路人後台：預約（我的行程｜我的方案｜可預約時間）、客戶管理、交易（交易紀錄｜報表）、設定（我的介紹）；手機用下排（nav.js），電腦用上面一排 #g-dtabs */
   .g-bseg{width:250px;max-width:100%;margin:0 auto 14px}
@@ -431,8 +432,6 @@
   .g-bn.on{display:block}
   .g-dtabs{width:420px;max-width:100%;margin:4px auto 16px;background:#F1E7D6}
   .g-dtabs button{position:relative;min-height:40px;padding:0 6px;font-size:14.5px}
-  .gpage.g-intro .gsec-lab{display:block;margin-top:4px}
-  .gsub-lab{font-size:13px;color:var(--soft);font-weight:500;text-align:left;margin:22px 2px 8px}   /* 設定裡的第二段小標「接案設定」（服務地點、接案上限） */
   @media (max-width:768px){ #guide-portal .g-dtabs{display:none} #guide-portal{margin-top:16px} }   /* 手機用下排；上面有標題列，不用再空一大段 */
   @media (max-width:360px){ .g-bseg.g-three button{font-size:13px} }
   .gpage-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px;text-align:left}
@@ -491,7 +490,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261219a"></script>
+<script src="nav.js?v=20261219b"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -654,10 +653,16 @@
     </div>
   </div>
 
-  <div class="gsub-lab">接案設定</div>
-  <div class="gset-d">在哪裡服務、每月／每天最多接幾小時</div>
-  <div class="gplain"><div id="g-locs" style="display:none;margin-bottom:10px"></div><div id="g-caps" style="display:none"></div></div>
-
+  </div>
+  <div class="gsec-lab">服務地點</div>
+  <div class="gset-pane" data-pane="locs">
+  <div class="gset-d">在哪裡服務：實體地點、線上視訊（客人預約時選）</div>
+  <div class="gplain"><div id="g-locs" style="display:none"></div></div>
+  </div>
+  <div class="gsec-lab">接案上限</div>
+  <div class="gset-pane" data-pane="caps">
+  <div class="gset-d">每月／每天最多接幾小時，到了就自動關掉剩下的時段</div>
+  <div class="gplain"><div id="g-caps" style="display:none"></div></div>
   </div>
   <div class="gsec-lab">可預約時間</div>
   <div class="gset-pane" data-pane="slots">
@@ -947,7 +952,7 @@ async function loadSchedule(){
   if(!CAL.y){ var t=new Date(); CAL.y=t.getFullYear(); CAL.m=t.getMonth()+1; CAL.sel=calTodayKey(); }
   var o=[], sl=[];
   try{ var r=await db.rpc('my_guide_orders'); if(!r.error && Array.isArray(r.data)) o=r.data; }catch(e){}
-  try{ var r2=await db.rpc('my_slots'); if(!r2.error && Array.isArray(r2.data)) sl=r2.data; }catch(e){}
+  try{ var r2=await db.rpc('my_slots_v2'); if(r2.error && isMissingFn(r2.error)) r2=await db.rpc('my_slots'); if(!r2.error && Array.isArray(r2.data)) sl=r2.data; }catch(e){}   // v2 有時段的地點
   CAL.orders=o; CAL.slots=sl; drawCal();
   var tk=calTodayKey(), nt=(calIndex().bk[tk]||[]).length, sub=document.getElementById('gm-sched-sub'); if(sub) sub.textContent=nt?('今天有 '+nt+' 筆預約'):'今天沒有預約・點進去看整個月';
 }
@@ -980,7 +985,11 @@ function drawCalDetail(idx){
   var h='<div class="cal-dt">'+(+pr[1])+'/'+(+pr[2])+'（'+w+'）'+(k===calTodayKey()?'　今天':'')+'</div>';
   if(bk.length) h+=bk.map(function(x){ return '<div class="cal-item"><span class="t">'+hm(x.appointment_at)+'</span><span class="m">'+escA(x.customer_name||'客戶')+'　'+escA(x.service||'')+'<small>'+escA(x.customer_contact||'')+(x.order_ref?'　·　'+escA(x.order_ref):'')+'</small></span><span class="cal-st '+stc(x.status)+'">'+escA(x.status||'')+'</span></div>'; }).join('');
   else h+='<div style="font-size:12.5px;color:var(--soft);padding:4px 0">這天沒有預約</div>';
-  if(op.length) h+='<div style="font-size:12px;color:var(--soft);margin-top:10px">還開放中的時段</div><div class="cal-open">'+op.map(function(x){ return '<span>'+hm(x.slot_at)+'</span>'; }).join('')+'</div>';
+  // 開放中的時段：時間＋地區（時段沒指定地點＝全部地點）
+  var plc=function(x){ var P=Array.isArray(x.places)?x.places.filter(Boolean):null; if(!P) return null; return P.length?P:['全部地點']; };
+  var shortP=function(v){ return (v!=='全部地點' && window.RWSlots && RWSlots.short)?RWSlots.short(v):v; };
+  if(op.length) h+='<div style="font-size:12px;color:var(--soft);margin-top:10px">還開放中的時段</div><div class="cal-open">'+op.map(function(x){ var P=plc(x);
+    return '<span'+(P?' title="'+escA(P.join('、'))+'"':'')+'>'+hm(x.slot_at)+(P?'<small>'+escA(P.map(shortP).join('、'))+'</small>':'')+'</span>'; }).join('')+'</div>';
   box.innerHTML=h;
 }
 (function(){
@@ -990,10 +999,10 @@ function drawCalDetail(idx){
   if(td) td.onclick=function(){ var t=new Date(); CAL.y=t.getFullYear(); CAL.m=t.getMonth()+1; CAL.sel=calTodayKey(); drawCal(); };
 })();
 // 引路人後台分四個（手機＝下排、電腦＝上面一排 #g-dtabs）：
-//   預約＝上面切換「我的行程｜我的方案｜可預約時間」（一進來就是行程月曆）、客戶管理、交易＝「交易紀錄｜報表」、設定＝我的介紹＋接案設定（服務地點、接案上限）＋新手教學、登出
-var GGRP={book:['我的行程','我的方案','可預約時間'], cust:['客戶管理'], tx:['交易紀錄','報表'], set:['我的介紹']};
+//   預約＝上面切換「我的行程｜我的方案｜可預約時間」（一進來就是行程月曆）、客戶管理、交易＝「交易紀錄｜報表」、設定＝「我的介紹｜服務地點｜接案上限」＋新手教學、登出
+var GGRP={book:['我的行程','我的方案','可預約時間'], cust:['客戶管理'], tx:['交易紀錄','報表'], set:['我的介紹','服務地點','接案上限']};
 var GLAB={book:'預約', cust:'客戶管理', tx:'交易', set:'設定'};
-var GLAST={book:'我的行程', tx:'交易紀錄'}, GTAB='book', GBN=0;   // GBN：交易紀錄的紅色數字（還沒處理的）
+var GLAST={book:'我的行程', tx:'交易紀錄', set:'我的介紹'}, GTAB='book', GBN=0;   // GBN：交易紀錄的紅色數字（還沒處理的）
 function gGrp(t){ for(var k in GGRP) if(GGRP[k].indexOf(t)>=0) return k; return ''; }
 function setupGuideMenu(){
   var gp=document.getElementById('guide-portal'); if(!gp || gp._menu) return; gp._menu=true;
@@ -1005,7 +1014,6 @@ function setupGuideMenu(){
     // 只有一頁的（客戶管理、設定）上面放標題；有切換鈕的不用
     var k=gGrp(t);
     if(k && GGRP[k].length===1){ var top=document.createElement('div'); top.className='gpage-top'; top.innerHTML='<span class="gpage-h">'+escA(GLAB[k])+'</span>'; page.insertBefore(top,page.firstChild); }
-    if(t==='我的介紹') page.classList.add('g-intro');   // 設定裡面還是看得到「我的介紹」這個小標
   });
   // 切換鈕（預約、交易上面）：按了換那一頁
   var bs=document.createElement('div'); bs.className='seg g-bseg'; bs.id='g-bseg'; bs.setAttribute('role','tablist');
@@ -1044,12 +1052,12 @@ function gView(page){
 function showGuideTab(k){ var list=GGRP[k]||GGRP.book; gView(list.length>1?(GLAST[k]||list[0]):list[0]); }
 // 預約：我的行程（月曆）、我的方案、可預約時間；沒指定就停在上次那個
 function showGuideBook(k){ gView(GGRP.book.indexOf(k)>=0?k:GLAST.book); }
-// 設定：我的介紹、接案設定（服務地點、接案上限）＋新手教學、登出
+// 設定：上面切換「我的介紹｜服務地點｜接案上限」＋新手教學、登出
 function showGuideSet(){ gView('我的介紹'); }
 function showGuideMenu(){ showGuideBook(); }   // 引路人後台首頁＝預約
 function openGuidePage(t){ gView(t); }
 // 舊的「個人設定」分頁名稱 → 新的位置
-function gsetTab(k){ gView({intro:'我的介紹',slots:'可預約時間',plans:'我的方案'}[k]||'我的介紹'); }
+function gsetTab(k){ gView({intro:'我的介紹',slots:'可預約時間',plans:'我的方案',locs:'服務地點',caps:'接案上限'}[k]||'我的介紹'); }
 // 交易紀錄：一行一筆（日期、客戶、方案｜地點、金額、狀態），分「即將到來」「過去的預約」，點一筆從下方滑出明細
 var GORD=[];
 function gIsBuy(o){ return /^課程購買：/.test(String(o.service||'')); }
@@ -1538,7 +1546,7 @@ function gpMinHtml(p){
 var GNAME='';
 function hrs(min){ var h=Math.round(Number(min||0)/6)/10; return (h%1?h.toFixed(1):String(h)); }
 // 服務地點＋線上視訊：引路人自己設定（SQL：my_guide_locations、set_my_locations、set_my_video）
-var GLOC={open:false, L:[], app:'', link:'', edit:null};
+var GLOC={open:true, L:[], app:'', link:'', edit:null};   // 「設定 → 服務地點」自己一頁：一進來就打開
 async function loadGuideLocs(){
   var box=$('#g-locs'); if(!box) return;
   var d=null; try{ var r=await db.rpc('my_guide_locations'); if(!r.error && r.data) d=r.data; }catch(e){}
@@ -1642,7 +1650,7 @@ function drawGuideLocs(){
   box.querySelectorAll('input[name="gloc-mode"]').forEach(function(rd){ rd.onchange=function(){ box.querySelectorAll('.gv-opt').forEach(function(o){ o.classList.toggle('on',o.querySelector('input').checked); }); saveVideo(); }; });
   lk.addEventListener('change',saveVideo);
 }
-var GCAP_OPEN=false, GCAP_DATA=null;
+var GCAP_OPEN=true, GCAP_DATA=null;   // 「設定 → 接案上限」自己一頁：一進來就打開
 async function loadGuideCaps(){
   var box=$('#g-caps'); if(!box) return;
   var c=null; try{ var r=await db.rpc('my_guide_caps'); if(!r.error && r.data) c=r.data; }catch(e){}
