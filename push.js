@@ -5,7 +5,7 @@
        被擋住 → 教怎麼到手機設定打開
    - 測試通知（SQL：push_test、push_test_status）：這支手機收到就打勾；送不到就顯示原因（代碼），按「重新開啟」可以重新登記這支手機
    - iPhone：要先「加入主畫面」、從主畫面的彩之語打開才能開（Safari 分頁不行），這時改顯示怎麼加
-   - 已經開過的裝置每次打開網站會再記一次（換帳號登入，通知就跟著換人）
+   - 已經開過的裝置每次打開網站會再記一次（換帳號登入，通知就跟著換人；登出時 nav.js 的 rwPushOff 先把這支手機從舊帳號拿掉）
    需要：同一層的 sw.js、SQL（手機通知、手機通知3）、Supabase Edge Function「send-push」
    nav.js（網站的小鈴鐺）、admin.html（我的後台的小鈴鐺）會載這支 */
 (function(){
@@ -18,6 +18,7 @@
   var ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext !== false;
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   function tk(){ return window.rwMemberToken && window.rwMemberToken(); }
+  function who(){ var t = tk(); return (t && window.rwTokenSub && window.rwTokenSub(t)) || '1'; }   // 這個分頁登入的是誰（換帳號就要重新記）
   function isAdmin(){ if (/(^|\/)admin\.html$/.test(location.pathname)) return true;   // 我的後台只有管理員能進
     var t = tk(); return !!(t && window.rwTokenSub && window.RW_ADMIN_UID && window.rwTokenSub(t) === window.RW_ADMIN_UID); }
   function rpc(name, body){
@@ -49,7 +50,7 @@
         return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k) }); });
     });
   }
-  function done(){ ls('rw_push_on', '1'); ls('rw_push_hide', null); try { sessionStorage.setItem('rw_push_sync', '1'); } catch (e) {} return 'on'; }
+  function done(){ ls('rw_push_on', '1'); ls('rw_push_hide', null); try { sessionStorage.setItem('rw_push_sync', who()); } catch (e) {} return 'on'; }
   // 按「開啟」：一定要在按鈕的 click 裡直接呼叫（iPhone 規定）
   function enable(){
     if (PV) { ls('rw_push_pv', '1'); return Promise.resolve('pv'); }
@@ -68,10 +69,10 @@
       });
     }).then(subscribe).then(save).then(done);
   }
-  // 已經允許過：每次打開網站再記一次（一個分頁一次）
+  // 已經允許過：每次打開網站再記一次（一個分頁、一個帳號一次；換帳號登入就記到新帳號）
   function sync(){
     if (PV || !ok || !tk() || Notification.permission !== 'granted') return;
-    try { if (sessionStorage.getItem('rw_push_sync')) return; sessionStorage.setItem('rw_push_sync', '1'); } catch (e) {}
+    try { if (sessionStorage.getItem('rw_push_sync') === who()) return; sessionStorage.setItem('rw_push_sync', who()); } catch (e) {}
     reg().then(subscribe).then(save).then(function(){ ls('rw_push_on', '1'); }).catch(function(){});
   }
 
@@ -197,6 +198,6 @@
     }
   }
   window.rwPush = { row: row, enable: enable, state: state, sync: sync, test: test };
-  sync();
+  Promise.resolve(window.rwAuthReady).then(sync);   // 登入過期的話等 nav.js 續好再記
   var cur = document.getElementById('rw-npush'); if (cur) row(cur);
 })();

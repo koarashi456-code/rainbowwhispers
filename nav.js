@@ -13,6 +13,81 @@ window.rwMemberToken=function(){
     return at;
   }catch(e){ return null; }
 };
+// 登入會過期（Supabase 的登入憑證大約 1 小時）：太久沒打開網站，先用續約碼（refresh_token）換新的，再顯示小鈴鐺、💬、⇄
+//   window.rwHasSession()：這台裝置有登入（憑證過期但還能續也算）
+//   window.rwAuthReady：打開網頁時的續約做完（成功或失敗）才 resolve；要用登入身分的東西等它
+//   window.rwAuthRefresh()：快過期就續（回到這個分頁、從背景回來時也會叫）
+//   同一個續約碼被兩邊同時拿去換（這裡和 supabase-js、兩個分頁）：Supabase 會給同一組新的，不會被登出
+//   舊版 supabase-js 用 navigator.locks 排隊，這裡也排同一把鎖；換回來之前已經被別人換好／登出，就不寫回去
+function rwSessKey(){ try{ if(localStorage.getItem('sb-awqvsddsizqzttzzalps-auth-token')!==null) return 'sb-awqvsddsizqzttzzalps-auth-token';
+  for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(/^sb-.*-auth-token$/.test(k)) return k; } }catch(e){} return 'sb-awqvsddsizqzttzzalps-auth-token'; }
+function rwSessObj(){ try{ var raw=localStorage.getItem(rwSessKey()); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function rwSessNow(){ var o=rwSessObj(); return (o&&(o.currentSession||o))||null; }
+function rwSessUid(){ var s=rwSessNow(); return (s&&s.user&&s.user.id)||''; }
+window.rwHasSession=function(){ var s=rwSessNow(); return !!(s && (s.access_token||s.refresh_token)); };
+(function(){
+  var busy=null;
+  function fresh(s){ return !!(s && s.access_token && s.expires_at && s.expires_at*1000 > Date.now()+60000); }
+  function run(){
+    var s=rwSessNow();   // 鎖裡再看一次：別的分頁、supabase-js 可能已經換好了
+    if(!s || !s.refresh_token || fresh(s)) return Promise.resolve();
+    var rt=s.refresh_token, ac=window.AbortController?new AbortController():null, tm=setTimeout(function(){ if(ac) ac.abort(); },8000);
+    return fetch(window.SUPA.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:window.SUPA.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt}),signal:ac?ac.signal:undefined})
+      .then(function(r){ return r.json().catch(function(){ return null; }).then(function(d){
+        var o=rwSessObj(), cur=o&&(o.currentSession||o); if(!cur || cur.refresh_token!==rt) return;   // 等的時候已經換好／登出了
+        if(r.ok && d && d.access_token && d.refresh_token){
+          var ns={}, k; for(k in cur) ns[k]=cur[k]; for(k in d) ns[k]=d[k]; delete ns.weak_password;
+          if(!d.expires_at && d.expires_in) ns.expires_at=Math.round(Date.now()/1000)+Number(d.expires_in);
+          if(o.currentSession){ o.currentSession=ns; o.expiresAt=ns.expires_at; } else o=ns;
+          try{ localStorage.setItem(rwSessKey(),JSON.stringify(o)); }catch(e){}
+        } else if(r.status===400 || r.status===401 || r.status===403){
+          // 續約碼已經失效（在別的地方登出、太久沒用）：當作沒登入；先等一下，別人（supabase-js、別的分頁）剛好換好的話就不動
+          return new Promise(function(ok){ setTimeout(ok,1500); }).then(function(){ var c2=rwSessNow(); if(c2 && c2.refresh_token===rt){ try{ localStorage.removeItem(rwSessKey()); }catch(e){} } });
+        }
+      }); })
+      .catch(function(){})   // 沒網路：先不動，下次再試
+      .then(function(){ clearTimeout(tm); });
+  }
+  window.rwAuthRefresh=function(){
+    if(busy) return busy;
+    var s=rwSessNow(); if(!s || !s.refresh_token || fresh(s)) return Promise.resolve();
+    busy=new Promise(function(res){
+      var end=function(){ busy=null; res(); }, t=setTimeout(end,12000);
+      rwWithSupa(function(){
+        var go=function(){ return run(); }, p;
+        try{ p=(navigator.locks && navigator.locks.request)?navigator.locks.request('lock:'+rwSessKey(),go):go(); }catch(e){ p=go(); }
+        Promise.resolve(p).then(function(){ clearTimeout(t); end(); },function(){ clearTimeout(t); end(); });
+      });
+    });
+    return busy;
+  };
+  window.rwAuthReady=window.rwAuthRefresh();
+  // 手機從背景回來、回到這個分頁：快過期就先續；別的分頁換了帳號或登出 → 重新整理，不要留著上一個帳號的畫面
+  var UID=rwSessUid(), stale=false;
+  function back(){ if(stale || rwSessUid()!==UID){ stale=true; location.reload(); return; } window.rwAuthRefresh(); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden && stale) location.reload(); else if(!document.hidden) window.rwAuthRefresh(); });
+  window.addEventListener('pageshow',function(e){ if(e.persisted) back(); });   // 按上一頁回來（瀏覽器留著的舊畫面）
+  window.addEventListener('storage',function(e){
+    if(e.key!==rwSessKey() && !/^sb-.*-auth-token$/.test(e.key||'')) return;
+    var u=function(v){ try{ var o=v&&JSON.parse(v), s=o&&(o.currentSession||o); return (s&&s.user&&s.user.id)||''; }catch(x){ return ''; } };
+    if(u(e.oldValue)!==u(e.newValue)){ stale=true; if(!document.hidden) location.reload(); }
+  });
+})();
+// 等登入狀態確定（過期的話先續好）才做：網頁載入完＋rwAuthReady
+function rwAfterAuth(fn){ window.addEventListener('load',function(){ (window.rwAuthReady||Promise.resolve()).then(fn); }); }
+// 登出前叫：這支手機的手機通知不要再送給這個帳號（SQL：delete_push_sub）；最多等 3 秒，不會卡住登出
+window.rwPushOff=function(){
+  try{ sessionStorage.removeItem('rw_push_sync'); }catch(e){}
+  var p=Promise.resolve(window.rwAuthReady).then(function(){
+    var tk=window.rwMemberToken&&window.rwMemberToken(); if(!tk || !('serviceWorker' in navigator)) return;
+    return navigator.serviceWorker.getRegistration().then(function(r){ return (r&&r.pushManager)?r.pushManager.getSubscription():null; }).then(function(s){
+      if(!s) return;
+      return new Promise(function(res){ rwWithSupa(function(){
+        fetch(window.SUPA.url+'/rest/v1/rpc/delete_push_sub',{method:'POST',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({p_endpoint:s.endpoint})}).then(res,res); }); });
+    });
+  }).catch(function(){});
+  return Promise.race([p,new Promise(function(r){ setTimeout(r,3000); })]);
+};
 (function(){
   try{
     var link=document.querySelector('.rw-links a[href="account.html"]');
@@ -121,7 +196,7 @@ window.rwTourSeen=function(kind){ var tk=window.rwMemberToken&&window.rwMemberTo
 window.rwTourAuto=function(kind){ if(!window.rwTourSeen(kind)) window.rwTour(kind); };
 window.addEventListener('hashchange',function(){ if(location.hash==='#tour'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} window.rwTour('member',true); } });
 var RW_TOUR_FROM='2026-12-14T00:00:00+08:00';   // 這天以後註冊的帳號，第一次登入才自動出現（舊會員要看可以在會員中心點）
-window.addEventListener('load',function(){
+rwAfterAuth(function(){
   var path=(location.pathname.split('/').pop()||'index.html');
   if(/^(admin|phone)\.html$/.test(path)) return;
   if(location.hash==='#tour'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} setTimeout(function(){ window.rwTour('member',true); },400); return; }
@@ -140,7 +215,7 @@ window.addEventListener('load',function(){
 
 // 引路人只給會員看：沒登入的人點到引路人（介紹頁、預約頁的引路人），先請他登入／註冊；免費測驗、商品不用登入
 (function(){
-  function member(){ return !!(window.rwMemberToken && window.rwMemberToken()); }
+  function member(){ return !!(window.rwMemberToken && window.rwMemberToken()) || !!(window.rwHasSession && window.rwHasSession()); }   // 憑證過期但還能續也算（nav.js 會先續）
   function page(u){ return (u.pathname.split('/').pop()||'index.html'); }
   function isGuide(href){ try{ var u=new URL(href,location.href); if(u.origin!==location.origin) return false; var pg=page(u);
     return /^guides?\.html$/.test(pg) || (pg==='booking.html' && u.hash!=='#shop'); }catch(e){ return false; } }
@@ -189,6 +264,7 @@ window.addEventListener('load',function(){
     if(/^guides?\.html$/.test(pg) || (pg==='booking.html' && location.hash!=='#shop')) gate(pg+location.search+location.hash,true); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',check); else check();
   window.addEventListener('hashchange',check);
+  if(window.rwAuthReady) window.rwAuthReady.then(function(){ if(document.readyState!=='loading') check(); });   // 續不了（已經登出）才請他登入
 })();
 
 // 新版標題列（每一頁一樣）：彩虹圈＋彩之語｜全部地區▾（首頁）｜🔔｜💬｜☰（電腦）；手機的「會員」在底部分頁列最右邊，不用漢堡選單
@@ -239,7 +315,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
     {h:'tests.html', t:'測驗', on:/^(tests|quiz|chakra|numerology)\.html$/, i:'<path d="M12 4.5c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/>'},
     {h:'#draw', t:'每日一抽', draw:true, on:/^$^/, i:'<rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M12 8.6c.3 1.7 1.1 2.5 2.8 2.8-1.7.3-2.5 1.1-2.8 2.8-.3-1.7-1.1-2.5-2.8-2.8 1.7-.3 2.5-1.1 2.8-2.8Z"/>'},
     {h:'booking.html', t:'引路人', on:/^(booking|guide|guides|shop)\.html$/, i:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'},
-    {h:'account.html', t:(window.rwMemberToken&&window.rwMemberToken())?'會員':'登入', on:/^(account|orders)\.html$/, i:'<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="10" r="2.9"/><path d="M6.7 18.4c1.1-2.3 3-3.5 5.3-3.5s4.2 1.2 5.3 3.5"/>'}
+    {h:'account.html', t:'會員', acct:true, on:/^(account|orders)\.html$/, i:'<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="10" r="2.9"/><path d="M6.7 18.4c1.1-2.3 3-3.5 5.3-3.5s4.2 1.2 5.3 3.5"/>'}
   ];
   var GT=[
     {k:'book', t:'預約', i:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="m9.3 14.6 1.8 1.8 3.6-3.6"/>'},
@@ -266,8 +342,14 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
   function html(){
     if(MODE==='guide'||MODE==='admin'){ var ad=MODE==='admin';
       return (ad?AT:GT).map(function(x){ var on=x.k===GON; return '<a href="'+(ad?'admin.html':'account.html#guide')+'" data-gtab="'+x.k+'"'+(on?' class="on" aria-current="page"':'')+'><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg><b data-tn="'+x.k+'" aria-hidden="true"></b></span>'+x.t+'<span class="dot"></span></a>'; }).join(''); }
-    return T.map(function(x){ var on=!x.draw && x.on.test(path); return '<a href="'+x.h+'"'+(x.draw?' data-draw':'')+(on?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+x.t+'<span class="dot"></span></a>'; }).join('');
+    return T.map(function(x){ var on=!x.draw && x.on.test(path); return '<a href="'+x.h+'"'+(x.draw?' data-draw':'')+(on?' class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x.i+'</svg>'+(x.acct?acctLabel():x.t)+'<span class="dot"></span></a>'; }).join('');
   }
+  function acctLabel(){ return (window.rwHasSession&&window.rwHasSession())?'會員':'登入'; }   // 有登入（過期但能續也算）顯示「會員」
+  // 續約做完：續不了（已經登出）就把「會員」改回「登入」、標題列選單的姓名改回「登入／註冊」
+  if(window.rwAuthReady) window.rwAuthReady.then(function(){
+    var a=document.querySelector('.rw-tab a[href="account.html"]'); if(a && MODE==='member' && a.textContent.indexOf(acctLabel())<0) mount();
+    if(!(window.rwHasSession&&window.rwHasSession())){ var ml=document.querySelector('.rw-links a[href="account.html"][data-rw-name]'); if(ml){ ml.removeAttribute('data-rw-name'); ml.removeAttribute('title'); var sp=ml.querySelector('span'); if(sp) sp.textContent='登入／註冊'; else ml.textContent='會員'; } }
+  });
   function mount(){ var nav=document.querySelector('.rw-tab');
     if(!nav){ nav=document.createElement('nav'); nav.className='rw-tab'; document.body.appendChild(nav);
       nav.addEventListener('click',function(e){ var a=e.target.closest('[data-gtab]'); if(!a) return; e.preventDefault(); var k=a.getAttribute('data-gtab'); if(MODE==='admin'){ if(window.rwAdminTab) window.rwAdminTab(k); } else if(window.rwGuideTab) window.rwGuideTab(k); }); }
@@ -299,7 +381,7 @@ function rwTokenSub(tk){ try{ var p=JSON.parse(decodeURIComponent(escape(atob(tk
 var RW_ADMIN_UID='0c7fd203-07c3-48ac-b94d-76965acfe733';
 
 // 瀏覽統計：每位訪客、每頁、每天記一次（不記管理員；只有後台看得到）
-window.addEventListener('load',function(){
+rwAfterAuth(function(){
   try{
     var tk=window.rwMemberToken&&window.rwMemberToken(); if(tk && rwTokenSub(tk)===RW_ADMIN_UID) return;
     var vid=''; try{ vid=localStorage.getItem('rw_vid')||''; }catch(e){}
@@ -310,7 +392,7 @@ window.addEventListener('load',function(){
 });
 
 // 網站上方的小鈴鐺：會員看自己的通知（SQL：member_notices、my_notices）；管理員看後台通知（跟後台的鈴鐺同一份已讀）
-window.addEventListener('load',function(){
+rwAfterAuth(function(){
   try{
     var tk=window.rwMemberToken&&window.rwMemberToken(); if(!tk) return;
     var isAdmin=rwTokenSub(tk)===RW_ADMIN_UID;
@@ -332,17 +414,17 @@ window.addEventListener('load',function(){
     wrap.innerHTML='<button type="button" class="rw-bell" id="rw-bell" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><b id="rw-bell-n"></b></button>';
     var panel=document.createElement('div'); panel.className='rw-npanel'; panel.id='rw-npanel';
     var cb=navIn.querySelector('.rw-burger-cb'); navIn.insertBefore(wrap, cb||navIn.querySelector('.rw-links')); navIn.appendChild(panel);
-    var KEY=isAdmin?'rw_notif_seen':'rw_mnotice_seen', LIST=[];
+    var KEY=isAdmin?'rw_notif_seen':'rw_mnotice_seen_'+rwTokenSub(tk), LIST=[];   // 會員：每個帳號各記各的已讀（換帳號不會混在一起）
     // 手機通知（push.js）：面板最上面一行「開啟手機通知／✓ 已開啟＋測試」（會員、引路人、管理員都有）；同一個元素留著，重畫面板時狀態不會不見
     var pushEl=document.createElement('div'); pushEl.id='rw-npush';
-    if(!window.rwPush && !document.querySelector('script[src^="push.js"]')){ var ps=document.createElement('script'); ps.src='push.js?v=20261216b'; ps.async=true; document.head.appendChild(ps); }
+    if(!window.rwPush && !document.querySelector('script[src^="push.js"]')){ var ps=document.createElement('script'); ps.src='push.js?v=20261219a'; ps.async=true; document.head.appendChild(ps); }
     if(isAdmin){ try{ if(!localStorage.getItem(KEY)) localStorage.setItem(KEY,new Date().toISOString()); }catch(e){} }  // 跟後台一樣：第一次不把舊資料全算未讀
-    function seen(){ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } }
+    function seen(){ try{ return localStorage.getItem(KEY)||(isAdmin?'':localStorage.getItem('rw_mnotice_seen'))||''; }catch(e){ return ''; } }   // 舊版是全部帳號共用一個
     function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; }); }
     function ago(s){ var d=(Date.now()-new Date(s).getTime())/1000; if(d<60) return '剛剛'; if(d<3600) return Math.floor(d/60)+' 分鐘前'; if(d<86400) return Math.floor(d/3600)+' 小時前'; if(d<86400*7) return Math.floor(d/86400)+' 天前'; var t=new Date(s); return (t.getMonth()+1)+'/'+t.getDate(); }
     function wall(s){ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(s||'')); return m?(+m[2])+'/'+(+m[3])+' '+m[4]+':'+m[5]:'未定時間'; }
     function badge(){ var s=seen(), n=LIST.filter(function(x){ return !s || new Date(x.ts)>new Date(s); }).length, b=document.getElementById('rw-bell-n'); b.textContent=n>99?'99+':n; b.classList.toggle('on',n>0); }
-    var H=function(){ return {apikey:window.SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'}; };
+    var H=function(){ return {apikey:window.SUPA.key,Authorization:'Bearer '+((window.rwMemberToken&&window.rwMemberToken())||tk),'Content-Type':'application/json'}; };   // 開著很久：用續過的新憑證
     function rpc(name){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+name,{method:'POST',headers:H(),body:'{}'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
     function rest(q){ return fetch(window.SUPA.url+'/rest/v1/'+q,{headers:H()}).then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }); }
     // 會員：自己的通知
@@ -417,13 +499,14 @@ window.addEventListener('load',function(){
       h+=list.length?list.map(function(x){ var nw=!prev || new Date(x.ts)>new Date(prev); return '<a class="rw-ni'+(nw?' new':'')+'" href="'+esc(x.link)+'"><div class="t"><span>'+(x.dot?'<i style="background:'+x.dot+'"></i>':'')+esc(x.title)+'</span><small>'+ago(x.ts)+'</small></div>'+(x.body?'<div class="b">'+esc(x.body)+'</div>':'')+'</a>'; }).join(''):((pins&&pins.length)?'':'<div class="rw-nempty">'+(NCAT!=='all'?'目前沒有這類通知':isAdmin?'目前沒有新通知':'目前沒有通知<br>預約、改期、取消都會在這裡通知你')+'</div>');
       panel.innerHTML=h;
       var tp=panel.querySelector('.rw-ntop'); if(tp) tp.parentNode.insertBefore(pushEl, tp.nextSibling); }
-    function refresh(){ rwWithSupa(function(){ load().then(function(l){ LIST=l||[]; badge(); }); }); }
+    function refresh(){ if(document.hidden) return; Promise.resolve(window.rwAuthRefresh&&window.rwAuthRefresh()).then(function(){ rwWithSupa(function(){ load().then(function(l){ LIST=l||[]; badge(); }); }); }); }
     document.getElementById('rw-bell').onclick=function(e){ e.stopPropagation();
       if(panel.classList.toggle('on')){ NCAT='all'; var prev=seen(); try{ localStorage.setItem(KEY,new Date().toISOString()); }catch(x){} draw([],prev); badge(); if(window.rwPush) window.rwPush.row(pushEl);
         rwWithSupa(function(){ Promise.all([load(),reminders()]).then(function(r){ LIST=r[0]||LIST; draw(r[1],prev); badge(); }); }); } };
     panel.addEventListener('click',function(e){ e.stopPropagation(); var c=e.target.closest('[data-ncat]'); if(c){ NCAT=c.getAttribute('data-ncat'); draw(LAST.pins,LAST.prev); } });
     document.addEventListener('click',function(){ panel.classList.remove('on'); });
     refresh(); setInterval(refresh,60000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });   // 從背景回來馬上更新
   }catch(e){}
 });
 
@@ -449,7 +532,7 @@ window.rwChat=function(opt){
     else if((m=/^#chat(?:=([0-9a-zA-Z-]+))?$/.exec(h))) window.rwChat({role:'member', id:m[1]||''}); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   window.addEventListener('hashchange',go); })();
-window.addEventListener('load',function(){
+rwAfterAuth(function(){
   try{
     var tk=window.rwMemberToken&&window.rwMemberToken(); if(!tk) return;
     var CHAT_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.2A7.5 7.5 0 1 1 20 12.5Z"/><path d="M8.8 12.5h.01M12 12.5h.01M15.2 12.5h.01"/></svg>';
@@ -492,13 +575,14 @@ window.addEventListener('load',function(){
       sl.innerHTML='<button type="button" class="rw-bell rw-chatb" aria-label="私訊">'+CHAT_SVG+'<b class="rw-chat-n2"></b></button>';
       sl.querySelector('button').onclick=function(){ window.rwChat({pref:rwChatRole()}); }; });
     // 還沒看的私訊數：右上角 💬＝會員那邊＋引路人那邊加起來（不是引路人的話引路人那邊是 0）；管理員＝會員＋引路人傳給官方的
-    window.rwChatBadge=function(){ rwWithSupa(function(){
-      var one=function(f){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'})
+    window.rwChatBadge=function(){ if(document.hidden) return; Promise.resolve(window.rwAuthRefresh&&window.rwAuthRefresh()).then(function(){ rwWithSupa(function(){
+      var one=function(f){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+((window.rwMemberToken&&window.rwMemberToken())||tk),'Content-Type':'application/json'},body:'{}'})
         .then(function(r){ return r.ok?r.json():0; }).then(function(n){ return n&&typeof n==='object'?(Number(n.m)||0)+(Number(n.g)||0):(Number(n)||0); }).catch(function(){ return 0; }); };
       var adm=rwTokenSub(tk)===RW_ADMIN_UID;
       (adm?Promise.all([one('admin_chat_unread'),0]):Promise.all([one('my_chat_unread'),one('guide_chat_unread')])).then(function(r){ var n=r[0]+r[1];
           document.querySelectorAll('#rw-chat-n,.rw-chat-n2').forEach(function(b){ b.textContent=n>99?'99+':n; b.classList.toggle('on',n>0); });
-          }); }); };
+          }); }); }); };
     window.rwChatBadge(); setInterval(window.rwChatBadge,60000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) window.rwChatBadge(); });   // 從背景回來馬上更新
   }catch(e){}
 });
