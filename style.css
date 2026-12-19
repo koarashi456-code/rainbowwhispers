@@ -154,8 +154,8 @@ button,a,label,select,input{-webkit-tap-highlight-color:transparent}
   .rw-nav.v2 .rw-links a.rw-mtop svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
   .rw-nav.v2 .rw-links a.rw-mtop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
-@media (max-width:768px){ .rw-nav.v2 .rw-links,.rw-nav.v2 .rw-burger{display:none!important} .rw-nav.rw-nav-mhide{display:none} }   /* 手機：「會員」在底部分頁列最右邊 */
-@media (min-width:769px){ .rw-nav.v2 .rw-nav-in{max-width:856px;margin:0 auto;padding:10px 28px} }   /* 電腦：標題列內容最寬 800px、置中（跟首頁內容對齊） */   /* 手機：用底部分頁列；會員中心上面不放標題列 */
+@media (max-width:768px){ .rw-nav.v2 .rw-links,.rw-nav.v2 .rw-burger{display:none!important} html.rw-notab .rw-nav.rw-nav-mhide{display:none} }   /* 手機：「會員」在底部分頁列最右邊；會員中心的登入畫面上面不放標題列 */
+@media (min-width:769px){ .rw-nav.v2 .rw-nav-in{max-width:856px;margin:0 auto;padding:10px 28px} }   /* 電腦：標題列內容最寬 800px、置中（跟首頁內容對齊） */   /* 手機：用底部分頁列 */
 @media (max-width:360px){ .rw-nav.v2 .rw-nav-in{padding-left:12px;gap:2px} .rw-area select{max-width:88px} }
 
 /* iPhone（Safari、LINE、App 裡的網頁）的日期／時間欄位：不加這個會照字的長度撐開、超出畫面，整頁跑版；沒填時高度也會塌掉 */

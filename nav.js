@@ -275,7 +275,7 @@ var RW_COUNTIES=['臺北市','新北市','基隆市','桃園市','新竹市','�
     var nav=document.querySelector('.rw-nav'), navIn=nav&&nav.querySelector('.rw-nav-in'); if(!navIn || nav.classList.contains('v2')) return;
     nav.classList.add('v2');
     var pg=(location.pathname.split('/').pop()||'index.html'), home=/^(index\.html)?$/.test(pg);
-    if(pg==='account.html') nav.classList.add('rw-nav-mhide');   // 我的（會員中心）：手機版上面不要這排
+    if(pg==='account.html') nav.classList.add('rw-nav-mhide');   // 會員中心：手機版登入畫面上面不放這排（登入後跟首頁一樣有）
     var br=navIn.querySelector('.rw-brand'); if(br) br.innerHTML='<i class="rw-ring" aria-hidden="true"></i>彩之語';
     var cur=''; try{ cur=new URLSearchParams(location.search).get('area')||localStorage.getItem('rw_area')||''; }catch(e){}
     var ar=document.createElement('label'); ar.className='rw-area';
@@ -541,7 +541,6 @@ rwAfterAuth(function(){
       '.rw-modeb{position:relative;display:flex;align-items:center;gap:4px;height:36px;padding:0 11px 0 9px;border-radius:999px;border:1px solid #E2D2B8;background:rgba(255,255,255,.75);color:var(--brush);font:600 13px/1 "Noto Sans TC",sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
       '.rw-modeb svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'+
       '.rw-modeb:active{opacity:.6}.rw-modeb:focus-visible{outline:2px solid #C9A7DE;outline-offset:2px}'+
-      '@media (max-width:768px){.rw-gmode .rw-nav.rw-nav-mhide{display:block}}'+   /* 引路人後台：手機上面也有標題列 */
       '@media (max-width:360px){.rw-modeb{padding:0 8px 0 7px;gap:3px}}';
     document.head.appendChild(css);
     var navIn=document.querySelector('.rw-nav-in');
@@ -570,17 +569,13 @@ rwAfterAuth(function(){
         addModeBtn();
       });
     }
-    // 沒有標題列的頁面（手機的會員中心）：放在頁面自己準備的位置
-    document.querySelectorAll('[data-rw-chat-slot]').forEach(function(sl){ if(sl.querySelector('button')) return;
-      sl.innerHTML='<button type="button" class="rw-bell rw-chatb" aria-label="私訊">'+CHAT_SVG+'<b class="rw-chat-n2"></b></button>';
-      sl.querySelector('button').onclick=function(){ window.rwChat({pref:rwChatRole()}); }; });
     // 還沒看的私訊數：右上角 💬＝會員那邊＋引路人那邊加起來（不是引路人的話引路人那邊是 0）；管理員＝會員＋引路人傳給官方的
     window.rwChatBadge=function(){ if(document.hidden) return; Promise.resolve(window.rwAuthRefresh&&window.rwAuthRefresh()).then(function(){ rwWithSupa(function(){
       var one=function(f){ return fetch(window.SUPA.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:window.SUPA.key,Authorization:'Bearer '+((window.rwMemberToken&&window.rwMemberToken())||tk),'Content-Type':'application/json'},body:'{}'})
         .then(function(r){ return r.ok?r.json():0; }).then(function(n){ return n&&typeof n==='object'?(Number(n.m)||0)+(Number(n.g)||0):(Number(n)||0); }).catch(function(){ return 0; }); };
       var adm=rwTokenSub(tk)===RW_ADMIN_UID;
       (adm?Promise.all([one('admin_chat_unread'),0]):Promise.all([one('my_chat_unread'),one('guide_chat_unread')])).then(function(r){ var n=r[0]+r[1];
-          document.querySelectorAll('#rw-chat-n,.rw-chat-n2').forEach(function(b){ b.textContent=n>99?'99+':n; b.classList.toggle('on',n>0); });
+          document.querySelectorAll('#rw-chat-n').forEach(function(b){ b.textContent=n>99?'99+':n; b.classList.toggle('on',n>0); });
           }); }); }); };
     window.rwChatBadge(); setInterval(window.rwChatBadge,60000);
     document.addEventListener('visibilitychange',function(){ if(!document.hidden) window.rwChatBadge(); });   // 從背景回來馬上更新
