@@ -652,6 +652,7 @@
   .acal-kv b{flex:1;min-width:0;font-weight:500;color:var(--ink);word-break:break-all}
   .acal-open{font-size:12px;color:var(--soft);margin:12px 2px 0}
   .acal-open span{display:inline-block;font-size:11.5px;color:#3F7A5E;background:#E4F2E7;border-radius:999px;padding:2px 9px;margin:5px 5px 0 0}
+  .acal-open span small{font-size:11px;color:#5E8F72;margin-left:5px}   /* 時段的地區 */
   .acal-empty{font-size:13px;color:var(--soft);padding:12px}
   tr.flash td{animation:rwflash 2.2s ease}
   @keyframes rwflash{0%,40%{background:#FBE7CC}100%{background:transparent}}
@@ -952,7 +953,7 @@
 <script src="supabase-config.js"></script>
 <script src="area.js?v=20261119"></script>
 <script src="cal-ui.js?v=20261119"></script>
-<script src="slot-ui.js?v=20261126"></script>
+<script src="slot-ui.js?v=20261219a"></script>
 <script src="course-ui.js?v=20261125"></script>
 <script src="cat-ui.js?v=20261213a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2692,9 +2693,12 @@ function drawCalDetail(){
   if(CAL_SLOTS===null) h+='<div class="acal-open">開放中的時段載入中…</div>';
   else {
     var open=[];
-    Object.keys(CAL_SLOTS).forEach(function(gid){ if(CAL.g && gid!==CAL.g) return; (CAL_SLOTS[gid]||[]).forEach(function(s){ if(!s.taken && dayKeyOf(s.slot_at)===k) open.push({gid:gid,at:String(s.slot_at)}); }); });
+    Object.keys(CAL_SLOTS).forEach(function(gid){ if(CAL.g && gid!==CAL.g) return; (CAL_SLOTS[gid]||[]).forEach(function(s){ if(!s.taken && dayKeyOf(s.slot_at)===k) open.push({gid:gid,at:String(s.slot_at),places:s.places}); }); });
     open.sort(function(a,b){ return a.at.localeCompare(b.at); });
-    if(open.length) h+='<div class="acal-open">還開放中的時段<br>'+open.map(function(o){ return '<span>'+esc(guideName(o.gid))+' '+hmOf(o.at)+'</span>'; }).join('')+'</div>';
+    // 時間＋地區（時段沒指定地點＝全部地點）
+    var plc=function(o){ var P=Array.isArray(o.places)?o.places.filter(Boolean):null; if(!P) return null; return P.length?P:['全部地點']; };
+    var shortP=function(v){ return (v!=='全部地點' && window.RWSlots && RWSlots.short)?RWSlots.short(v):v; };
+    if(open.length) h+='<div class="acal-open">還開放中的時段<br>'+open.map(function(o){ var P=plc(o); return '<span'+(P?' title="'+esc(P.join('、'))+'"':'')+'>'+esc(guideName(o.gid))+' '+hmOf(o.at)+(P?'<small>'+esc(P.map(shortP).join('、'))+'</small>':'')+'</span>'; }).join('')+'</div>';
   }
   box.innerHTML=h;
 }
@@ -2917,7 +2921,7 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261219a"></script>   <!-- 手機下排：預約／用戶管理／設定（我的後台自己的） -->
+<script src="nav.js?v=20261219b"></script>   <!-- 手機下排：預約／用戶管理／設定（我的後台自己的） -->
 <script src="push.js?v=20261219a"></script>  <!-- 小鈴鐺最上面「開啟手機通知」：新預約、新會員、退費申請、私訊會跳到手機 -->
 </body>
 </html>

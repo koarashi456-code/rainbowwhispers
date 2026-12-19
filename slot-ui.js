@@ -59,7 +59,7 @@ var CSS='.rs-sel{width:100%;box-sizing:border-box;font:inherit;font-size:14px;co
   '.rs-fic{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:#E4F2E7}.rs-fic.b{background:#FBE7CC}'+
   '.rs-fm{flex:1;min-width:0}.rs-fm b{display:block;font-size:14.5px;color:var(--brush)}.rs-fm small{display:block;font-size:12px;color:var(--soft);margin-top:2px}'+
   '.rs-fgo{flex:none;font-size:12.5px;color:var(--brush);background:#FBF6EC;border:1.5px solid #EFE3CE;border-radius:999px;padding:5px 11px;white-space:nowrap}'+
-  '.rs-fold.open{border-bottom-left-radius:0;border-bottom-right-radius:0}'+
+  '.rs-fold.open{border-bottom-left-radius:0;border-bottom-right-radius:0}.rs-fold.rs-fixed{cursor:default}'+   /* rs-fixed：不收合（一直打開，沒有「收起」） */
   '.rs-fbody{background:#fff;border:1.5px solid #EFE3CE;border-top:0;border-radius:0 0 14px 14px;padding:10px 12px 12px}'+
   '.rs-top{font-size:13px;color:var(--soft);margin:0 2px 10px}.rs-top b{color:var(--brush)}'+
   '.rs-day{margin-top:12px;padding-top:12px;border-top:1px dashed #E6D7BF;max-width:440px;box-sizing:border-box}'+
@@ -84,7 +84,8 @@ function css(){ if(document.getElementById('rs-css')) return; var s=document.cre
    （一個月曆：點日子看那天的時段、刪除、加時段） */
 function editor(el,api){
   css();
-  var S={rows:[], editable:true, all:[], date:today(), pick:[], times:{}, tp:{}, tab:'', adding:false, vcal:{}, open:!!(api&&api.open)};
+  var FIX=!!(api&&api.fixed);   // fixed：不收合（引路人後台「可預約時間」自己一頁）
+  var S={rows:[], editable:true, all:[], date:today(), pick:[], times:{}, tp:{}, tab:'', adding:false, vcal:{}, open:FIX||!!(api&&api.open)};
   // 有好幾個地點時：線上視訊和各地區「分開選時段」；S.tp = {地點: {時間:true}}，同一個時間只能給一個地點
   function multi(){ return S.all.length>1; }
   function cnt(v){ return Object.keys(S.tp[v]||{}).length; }
@@ -110,7 +111,8 @@ function editor(el,api){
     var nextS=S.rows.filter(function(s){ return !s.taken; }).map(function(s){ var p=wpart(s.slot_at); return p?dayKey(p)+'T'+p2(p.h)+':'+p2(p.mi):''; }).filter(function(k){ return k && k>=nowK; }).sort()[0];
     // 收合：平常只看摘要，點「修改」才打開月曆
     var sum=S.rows.length?'可約 '+(S.rows.length-tkAll)+' 個・已被預約 '+tkAll+' 個'+(nextS?'・最近 '+dayLabel(nextS.slice(0,10))+' '+nextS.slice(11):''):'還沒開任何時段';
-    var h='<button type="button" class="rs-fold'+(S.open?' open':'')+'" data-rs-fold aria-expanded="'+S.open+'"><span class="rs-fic">📅</span><span class="rs-fm"><b>可預約時間</b><small>'+esc(sum)+'</small></span><span class="rs-fgo">'+(S.open?'收起 ▴':'修改 ▾')+'</span></button>';
+    var h=FIX?'<div class="rs-fold open rs-fixed"><span class="rs-fic">📅</span><span class="rs-fm"><b>可預約時間</b><small>'+esc(sum)+'</small></span></div>'
+      :'<button type="button" class="rs-fold'+(S.open?' open':'')+'" data-rs-fold aria-expanded="'+S.open+'"><span class="rs-fic">📅</span><span class="rs-fm"><b>可預約時間</b><small>'+esc(sum)+'</small></span><span class="rs-fgo">'+(S.open?'收起 ▴':'修改 ▾')+'</span></button>';
     if(!S.open){ el.innerHTML=h; el.querySelector('[data-rs-fold]').onclick=function(){ S.open=true; draw(); }; return; }
     h+='<div class="rs-fbody"><div class="rs-split"><div data-rs-cal></div>';
     // 選到的那一天
@@ -145,7 +147,7 @@ function editor(el,api){
     if(!S.editable) h+='<div class="rs-note" style="color:#B07A2E">⚠️ 目前只能檢視（請先在 Supabase 執行時段的 SQL）</div>';
     h+='</div>';
     el.innerHTML=h;
-    el.querySelector('[data-rs-fold]').onclick=function(){ S.open=false; draw(); };
+    var fb=el.querySelector('[data-rs-fold]'); if(fb) fb.onclick=function(){ S.open=false; draw(); };
     // 月曆：右上角數字＝那天開了幾個時段；綠點＝還開放、咖啡點＝有人預約了
     var dm={}; Object.keys(B).forEach(function(k){ var L=B[k], nb=L.filter(function(s){ return s.taken; }).length;
       dm[k]={n:L.length, dot:(L.length>nb?'op':''), dot2:(nb?'bk':''), label:L.length+' 個時段'+(nb?'，'+nb+' 個已被預約':'')}; });

@@ -186,7 +186,7 @@ window.rwTour=function(kind,force){
   var go=function(){ if(window.RWTour) window.RWTour.start(kind||'member',!!force); };
   if(window.RWTour) return go();
   if(window._rwTourLoading) return; window._rwTourLoading=true;
-  var s=document.createElement('script'); s.src='tour.js?v=20261216a';
+  var s=document.createElement('script'); s.src='tour.js?v=20261219a';
   s.onload=function(){ window._rwTourLoading=false; go(); };
   s.onerror=function(){ window._rwTourLoading=false; };
   document.head.appendChild(s);
