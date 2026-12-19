@@ -491,7 +491,7 @@
     <a class="rw-nav-line" href="https://lin.ee/t0NBjud0" target="_blank" rel="noopener">加 LINE</a>
   </div>
 </div></nav>
-<script src="nav.js?v=20261216b"></script>
+<script src="nav.js?v=20261219a"></script>
 
 <div id="loading" class="acc"><p class="sub" style="margin-top:20px">載入中…</p></div>
 
@@ -746,6 +746,7 @@
 <script>
 // 重設密碼信的連結回來：網址會帶 type=recovery（或連結過期的 error_description）；supabase-js 讀完會清掉，所以先記下來
 var RW_RECOVERY=/(^|[#&?])type=recovery(&|$)/.test(location.hash+'&'+location.search.slice(1));
+var RW_LINK_LOGIN=!RW_RECOVERY && /(^|[#&])access_token=/.test(location.hash);   // 點註冊確認信等連結回來＝剛登入（登入後一律回首頁）
 var RW_AUTH_ERR=(function(){ var m=/(?:^|[#&?])error_description=([^&]*)/.exec(location.hash+'&'+location.search.slice(1)), c=/(?:^|[#&?])error_code=([^&]*)/.exec(location.hash+'&'+location.search.slice(1)); if(!m && !c) return ''; try{ return (c?c[1]:'')+' '+decodeURIComponent((m?m[1]:'').replace(/\+/g,' ')); }catch(e){ return 'link_error'; } })();
 var db=supabase.createClient(window.SUPA.url, window.SUPA.key);
 var LIFF_ID='2011366993-BX0MLyu0';
@@ -759,9 +760,13 @@ function saveMember(name,email,uid){
   try{fetch(window.SUPA.url+'/rest/v1/customers',{method:'POST',headers:{'apikey':window.SUPA.key,'Authorization':'Bearer '+window.SUPA.key,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({name:name||null,contact:email,source:'會員',status:'新客',member_uid:uid||null})});}catch(e){}
 }
 // 登入成功後：查一次身分（供切換），預設進會員中心；有 ?next 則導回
+// fresh＝剛剛才登入（帳號密碼、註冊、重設密碼、確認信連結）：一律回首頁（重新載入，不會留著上一個帳號的畫面）；本來就登入中點「會員」進來的才顯示會員中心
 var CURRENT_USER=null, GUIDE_DATA=null;
-async function afterLogin(user){
+async function afterLogin(user,fresh){
   CURRENT_USER=user;
+  if(fresh){ var nx=new URLSearchParams(location.search).get('next'), dest=(nx && !/^https?:|^\/\/|^javascript:/i.test(nx))?nx:(/^#g(uide|tour)$/.test(location.hash)?'account.html'+location.hash:'index.html');
+    if(dest==='index.html'){ try{ var ma=await db.rpc('my_account'), md=ma&&!ma.error&&ma.data; if(md && !md.disabled && (!md.name||!md.phone||!md.area)) dest='account.html'; }catch(e){} }   // 基本資料還沒填完：先在會員中心填（填完會自己回首頁）
+    location.replace(dest); return; }
   try{ var gr=await db.rpc('my_guide'); GUIDE_DATA=(!gr.error && gr.data && gr.data.enabled)?gr.data:null; }catch(e){ GUIDE_DATA=null; }
   var next=new URLSearchParams(location.search).get('next');
   if(next && !/^https?:|^\/\//i.test(next)){ try{ location.replace(next); return; }catch(e){} }
@@ -1805,7 +1810,7 @@ async function route(){
   if(RW_RECOVERY && s){ authPanel('reset',s.user); return; }   // 點了重設密碼信：先設定新密碼
   if(RW_AUTH_ERR && !s){ authPanel('forgot'); fgMsg(/expired|invalid/i.test(RW_AUTH_ERR)?'這個連結已經過期或用過了，請再寄一次重設密碼信':'連結打不開：'+RW_AUTH_ERR.trim()+'，請再寄一次','#C0506A'); clearAuthHash(); return; }
   if(s){
-    afterLogin(s.user); return;   // 管理員也跟一般會員一樣進會員中心（畫面一樣；到我的後台用上面標題列的「⇄ 後台」）
+    afterLogin(s.user, RW_LINK_LOGIN); return;   // 管理員也跟一般會員一樣進會員中心（畫面一樣；到我的後台用上面標題列的「⇄ 後台」）
   }
   if(typeof liff!=='undefined' && liff.isLoggedIn && liff.isLoggedIn()){
     try{ var p=await liff.getProfile(); saveLineMember(p); enterMember({name:p.displayName,line:true}); return; }catch(e){}
@@ -1849,13 +1854,13 @@ $('#form').onsubmit=async function(e){
     btn.disabled=false; btn.textContent=orig;
     if(r.error){ msg.style.color='#C0506A'; msg.textContent=r.error.message; return; }
     saveMember(name,email, r.data.user && r.data.user.id);     // 寫進客戶後台（含會員連結）
-    if(r.data.session){ afterLogin(r.data.user); }            // 免確認：直接登入
+    if(r.data.session){ afterLogin(r.data.user,true); }       // 免確認：直接登入（回首頁）
     else { msg.style.color='#4F8E6E'; msg.textContent='註冊成功！請到 Email 收確認信、點連結後再回來登入。'; setMode('login'); }
   } else {
     var r2=await db.auth.signInWithPassword({email:email,password:pw});
     btn.disabled=false; btn.textContent=orig;
     if(r2.error){ msg.style.color='#C0506A'; msg.textContent='登入失敗：'+r2.error.message; return; }
-    afterLogin(r2.data.user);
+    afterLogin(r2.data.user,true);   // 回首頁
   }
 };
 
@@ -1899,13 +1904,20 @@ $('#rsform').onsubmit=async function(e){
   RW_RECOVERY=false; clearAuthHash();
   m.style.color='#4F8E6E'; m.textContent='密碼已更新，幫你登入中…';
   $('#rs-pw1').value=''; $('#rs-pw2').value='';
-  setTimeout(async function(){ var g=await db.auth.getSession(); var u=(g.data&&g.data.session&&g.data.session.user)||(r.data&&r.data.user); authPanel('login'); if(u) afterLogin(u); else show('authbox'); },900);
+  setTimeout(async function(){ var g=await db.auth.getSession(); var u=(g.data&&g.data.session&&g.data.session.user)||(r.data&&r.data.user); authPanel('login'); if(u) afterLogin(u,true); else show('authbox'); },900);
 };
 try{ db.auth.onAuthStateChange(function(ev,ses){ if(ev==='PASSWORD_RECOVERY'){ RW_RECOVERY=true; authPanel('reset',ses&&ses.user); } }); }catch(e){}
 
 $('#line-login').onclick=function(){ if(typeof liff!=='undefined'){ liff.login(); } };
 var ggl=document.getElementById('guide-goto-login'); if(ggl) ggl.onclick=function(){ setAtype('user'); };
-async function doLogout(){ try{await db.auth.signOut();}catch(e){} try{ if(typeof liff!=='undefined'&&liff.isLoggedIn&&liff.isLoggedIn()) liff.logout(); }catch(e){} show('authbox'); setMode('login'); }
+// 登出：先把這支手機的通知從這個帳號拿掉 → 只登出這台裝置 → 整頁重新載入（不留上一個帳號的鈴鐺、💬、引路人後台）
+async function doLogout(){
+  document.querySelectorAll('#g-logout,#mc-logout').forEach(function(b){ b.disabled=true; b.style.pointerEvents='none'; (b.querySelector('.il')||b).textContent='登出中…'; });
+  try{ if(window.rwPushOff) await window.rwPushOff(); }catch(e){}
+  try{ await db.auth.signOut({scope:'local'}); }catch(e){}
+  try{ if(typeof liff!=='undefined'&&liff.isLoggedIn&&liff.isLoggedIn()) liff.logout(); }catch(e){}
+  location.replace('account.html');
+}
 var glo=document.getElementById('g-logout'); if(glo) glo.onclick=doLogout;
 var mlo=document.getElementById('mc-logout'); if(mlo) mlo.onclick=doLogout;
 // 會員中心只放會員的東西；切換到引路人用首頁上面的「會員｜引路人」

@@ -1010,9 +1010,10 @@ $('#login-form').onsubmit=async function(e){
   var r=await db.auth.signInWithPassword({email:email,password:pw});
   btn.disabled=false; btn.textContent='登入';
   if(r.error){ $('#login-err').textContent='登入失敗：'+r.error.message; return; }
-  $('#login-err').textContent=''; showApp(); loadAll();
+  $('#login-err').textContent=''; location.replace('admin.html');   // 整頁重新載入：小鈴鐺、手機通知、下排都換成這個帳號
 };
-$('#logout').onclick=async function(){ await db.auth.signOut(); showLogin(); };
+// 登出：先把這支手機的通知從這個帳號拿掉 → 只登出這台裝置 → 整頁重新載入
+$('#logout').onclick=async function(){ this.disabled=true; this.textContent='登出中…'; try{ if(window.rwPushOff) await window.rwPushOff(); }catch(e){} try{ await db.auth.signOut({scope:'local'}); }catch(e){} location.replace('admin.html'); };
 $('#refresh').onclick=function(){ loadAll(); };
 
 document.querySelectorAll('.tabbar button').forEach(function(b){
@@ -2916,7 +2917,7 @@ function openCustDetail(cid){
 init();
 </script>
 <script src="date-ph.js"></script>
-<script src="nav.js?v=20261216b"></script>   <!-- 手機下排：預約／用戶管理／設定（我的後台自己的） -->
-<script src="push.js?v=20261216b"></script>  <!-- 小鈴鐺最上面「開啟手機通知」：新預約、新會員、退費申請、私訊會跳到手機 -->
+<script src="nav.js?v=20261219a"></script>   <!-- 手機下排：預約／用戶管理／設定（我的後台自己的） -->
+<script src="push.js?v=20261219a"></script>  <!-- 小鈴鐺最上面「開啟手機通知」：新預約、新會員、退費申請、私訊會跳到手機 -->
 </body>
 </html>
