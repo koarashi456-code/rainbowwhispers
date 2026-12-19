@@ -742,7 +742,7 @@
 <script src="supabase-config.js"></script>
 <script src="area.js?v=20261119"></script>
 <script src="cal-ui.js?v=20261119"></script>
-<script src="slot-ui.js?v=20261126"></script>
+<script src="slot-ui.js?v=20261219a"></script>
 <script src="add-cal.js?v=20261126"></script>
 <script src="course-ui.js?v=20261125"></script>
 <script src="cat-ui.js?v=20261213a"></script>
@@ -1405,6 +1405,7 @@ function loadMySlots(){
   var box=$('#sl-editor'); if(!box || !window.RWSlots) return;
   if(SLOT_ED){ SLOT_ED.reload(); return; }
   SLOT_ED=RWSlots.editor(box,{
+    fixed:true,   // 不收合：一直打開
     load:async function(){ var r=await db.rpc('my_slots_v2'); if(r.error && isMissingFn(r.error)) r=await db.rpc('my_slots'); if(r.error) throw new Error(r.error.message); return {rows:Array.isArray(r.data)?r.data:[]}; },
     places:async function(){ var r=await db.rpc('my_guide_places'); return (!r.error && r.data)?RWSlots.placesFrom(r.data):[]; },
     add:async function(slots,places){ var r=await db.rpc('add_my_slots_v2',{p_slots:slots,p_places:places.length?places:null}); if(r.error && isMissingFn(r.error)) r=await db.rpc('add_my_slots',{p_slots:slots}); if(r.error) throw new Error(r.error.message); return r.data; },
@@ -1546,7 +1547,7 @@ function gpMinHtml(p){
 var GNAME='';
 function hrs(min){ var h=Math.round(Number(min||0)/6)/10; return (h%1?h.toFixed(1):String(h)); }
 // 服務地點＋線上視訊：引路人自己設定（SQL：my_guide_locations、set_my_locations、set_my_video）
-var GLOC={open:true, L:[], app:'', link:'', edit:null};   // 「設定 → 服務地點」自己一頁：一進來就打開
+var GLOC={open:true, L:[], app:'', link:'', edit:null};   // 「設定 → 服務地點」自己一頁：一直打開（不收合）
 async function loadGuideLocs(){
   var box=$('#g-locs'); if(!box) return;
   var d=null; try{ var r=await db.rpc('my_guide_locations'); if(!r.error && r.data) d=r.data; }catch(e){}
@@ -1578,7 +1579,7 @@ function glocStPh(t){ return t==='公車'?'站牌名稱，例：重新路口':t=
 function glocLine(x){ return x.area?'<b class="glc-one" title="'+escA(x.area+glocStation(x))+'">'+escA(x.area)+'<span class="glc-st">'+escA(glocStation(x))+'</span></b>':'<b><span class="glc-no">還沒選地區</span></b>'; }
 function drawGuideLocs(){
   var box=$('#g-locs'); if(!box) return;
-  var h='<button type="button" class="rs-fold'+(GLOC.open?' open':'')+'" id="gloc-fold"><span class="rs-fic gloc-ic">📍</span><span class="rs-fm"><b>服務地點</b><small>'+escA(glocSum())+'</small></span><span class="rs-fgo">'+(GLOC.open?'收起 ▴':'修改 ▾')+'</span></button>';
+  var h='<div class="rs-fold open rs-fixed" id="gloc-fold"><span class="rs-fic gloc-ic">📍</span><span class="rs-fm"><b>服務地點</b><small>'+escA(glocSum())+'</small></span></div>';   // 不收合：一直打開
   if(GLOC.open){
     h+='<div class="rs-fbody" style="text-align:left">';
     // 實體地點
@@ -1611,7 +1612,7 @@ function drawGuideLocs(){
     h+='</div><div id="gloc-msg" class="glc-msg"></div><div class="glc-foot">改完會自動儲存・同一個地區只能有一個地點</div></div>';
   }
   box.innerHTML=h;
-  $('#gloc-fold').onclick=function(){ GLOC.open=!GLOC.open; drawGuideLocs(); };
+
   if(!GLOC.open) return;
   glocFit();
   box.querySelectorAll('[data-ed]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-ed'); k=(k==='video')?'video':+k; GLOC.edit=(GLOC.edit===k)?null:k; drawGuideLocs(); }; });
@@ -1650,7 +1651,7 @@ function drawGuideLocs(){
   box.querySelectorAll('input[name="gloc-mode"]').forEach(function(rd){ rd.onchange=function(){ box.querySelectorAll('.gv-opt').forEach(function(o){ o.classList.toggle('on',o.querySelector('input').checked); }); saveVideo(); }; });
   lk.addEventListener('change',saveVideo);
 }
-var GCAP_OPEN=true, GCAP_DATA=null;   // 「設定 → 接案上限」自己一頁：一進來就打開
+var GCAP_OPEN=true, GCAP_DATA=null;   // 「設定 → 接案上限」自己一頁：一直打開（不收合）
 async function loadGuideCaps(){
   var box=$('#g-caps'); if(!box) return;
   var c=null; try{ var r=await db.rpc('my_guide_caps'); if(!r.error && r.data) c=r.data; }catch(e){}
@@ -1673,7 +1674,7 @@ function drawGuideCaps(){
   var mScale=cm!=null?cm*60:Math.max(600,mu,nu), dMax=0; dkeys.forEach(function(k){ dMax=Math.max(dMax,Number(ds[k])||0); });
   var dScale=cd!=null?cd*60:Math.max(180,dMax);
   var w=function(u,sc){ u=Number(u)||0; return u>0?Math.max(3,Math.min(100,u/sc*100)):0; };
-  var h='<button type="button" class="rs-fold'+(GCAP_OPEN?' open':'')+'" id="gcap-fold"><span class="rs-fic gcap-ic">⏳</span><span class="rs-fm"><b>接案上限'+badge+'</b><small>'+sum+'</small>'+(!GCAP_OPEN?'<span class="gcap-mini"><i style="width:'+w(mu,mScale)+'%"></i></span>':'')+'</span><span class="rs-fgo">'+(GCAP_OPEN?'收起 ▴':'設定 ▾')+'</span></button>';
+  var h='<div class="rs-fold open rs-fixed" id="gcap-fold"><span class="rs-fic gcap-ic">⏳</span><span class="rs-fm"><b>接案上限'+badge+'</b><small>'+sum+'</small></span></div>';   // 不收合：一直打開
   if(GCAP_OPEN){
     h+='<div class="rs-fbody" style="text-align:left"><div style="font-size:12px;color:var(--soft)">容易累的話設上限，到了就自動關掉剩下的時段，客人看不到</div>'+
       '<div class="gset-row"><span>每個月最多<input class="gcap-in" id="cap-m" type="number" min="1" max="744" step="0.5" value="'+(cm!=null?cm:12)+'"'+(cm==null?' disabled':'')+'>小時</span><button type="button" class="gtg'+(cm!=null?' on':'')+'" id="cap-m-on" aria-label="每月上限"></button></div>'+
@@ -1689,7 +1690,6 @@ function drawGuideCaps(){
       '<button type="button" class="gcap-save" id="cap-save">儲存上限</button><div id="cap-msg" style="font-size:12px;text-align:center;min-height:1.2em;margin-top:4px"></div></div>';
   }
   box.innerHTML=h;
-  $('#gcap-fold').onclick=function(){ GCAP_OPEN=!GCAP_OPEN; drawGuideCaps(); };
   if(!GCAP_OPEN) return;
   [['m','#cap-m'],['d','#cap-d']].forEach(function(x){ var t=$('#cap-'+x[0]+'-on'), inp=$(x[1]); t.onclick=function(){ t.classList.toggle('on'); inp.disabled=!t.classList.contains('on'); }; });
   $('#cap-save').onclick=async function(){
